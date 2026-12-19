@@ -290,6 +290,27 @@ footer ul a{text-decoration:none} footer ul a:hover{color:#fff;text-decoration:u
   .final-strip .wrap{flex-direction:column;text-align:center;justify-content:center}
 }
 @media(prefers-reduced-motion:reduce){.ticker-track{animation:none}html{scroll-behavior:auto}}
+
+/* contact form + social links */
+.enquiry-form{max-width:560px;margin:36px auto 0;background:var(--cream2);color:var(--ink);border-radius:22px;padding:34px 36px;box-shadow:0 24px 48px rgba(0,0,0,.35);text-align:left}
+.enquiry-form h3{color:var(--burgundy);font-size:1.5rem;margin-bottom:6px}
+.enquiry-form .form-sub{color:var(--muted);font-size:.96rem;margin-bottom:20px}
+.enquiry-form label{display:block;font-weight:700;color:var(--burgundy);font-size:.92rem;margin:16px 0 6px}
+.enquiry-form input,.enquiry-form textarea{width:100%;font:inherit;padding:13px 16px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
+.enquiry-form input:focus,.enquiry-form textarea:focus{outline:none;border-color:var(--mustard)}
+.enquiry-form textarea{min-height:104px;resize:vertical}
+.enquiry-form button{margin-top:22px;width:100%;justify-content:center;cursor:pointer;font:inherit}
+.enquiry-form .form-alt{margin-top:16px;font-size:.92rem;color:var(--muted);text-align:center}
+.enquiry-form .form-alt a{color:var(--wine);font-weight:700}
+.price-band .enquiry-form{box-shadow:none;margin-top:28px}
+.social-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+.social-links a{display:inline-flex;align-items:center;gap:9px;text-decoration:none;font-weight:700;padding:10px 18px;border-radius:999px;border:2px solid var(--mustard);color:var(--burgundy);background:var(--mustard-soft)}
+.social-links a:hover{background:var(--mustard2)}
+.social-links svg{width:19px;height:19px;fill:currentColor}
+.contact .social-links{justify-content:center}
+footer .social-links a{background:transparent;color:var(--cream2);border-color:rgba(245,192,74,.55);padding:8px 15px;font-size:.92rem}
+footer .social-links a:hover{color:#fff;border-color:var(--mustard2)}
+@media(max-width:560px){.enquiry-form{padding:26px 20px}}
 </style>
 <link rel="canonical" href="https://sitekraft.co.uk/">
 <meta property="og:type" content="website">
@@ -443,7 +464,29 @@ footer ul a{text-decoration:none} footer ul a:hover{color:#fff;text-decoration:u
         <a class="btn" href="mailto:sales@sitekraft.co.uk?subject=Free%20homepage%20mock-up%20please">Get my free mock-up <span class="arr">→</span></a>
         <a class="btn btn-ghost" href="#pricing">See pricing</a>
       </div>
-      <ul class="reassure">
+      <form class="enquiry-form" action="https://formsubmit.co/sales@sitekraft.co.uk" method="POST">
+      <h3>Get your free homepage mock-up</h3>
+      <p class="form-sub">Tell us about your business — we'll reply by email with your free mock-up. No obligation, no sales calls.</p>
+      <input type="hidden" name="_subject" value="SiteKraft enquiry">
+      <input type="hidden" name="_captcha" value="true">
+      <input type="hidden" name="_template" value="table">
+      <input type="hidden" name="Source page" value="homepage">
+      <label for="f-name-homepage">Your name</label>
+      <input id="f-name-homepage" type="text" name="Name" autocomplete="name" placeholder="e.g. Sam Jones">
+      <label for="f-biz-homepage">Business name</label>
+      <input id="f-biz-homepage" type="text" name="Business name" autocomplete="organization" placeholder="e.g. Sam's Barbers, Bristol">
+      <label for="f-contact-homepage">Phone or email *</label>
+      <input id="f-contact-homepage" type="text" name="Phone or email" required autocomplete="email" placeholder="How should we reply to you?">
+      <label for="f-need-homepage">What do you need?</label>
+      <textarea id="f-need-homepage" name="What do you need?" placeholder="e.g. A website with our price list and booking link — we only have Instagram at the moment."></textarea>
+      <button class="btn btn-mustard" type="submit">Get my free mock-up <span class="arr">→</span></button>
+      <p class="form-alt">Prefer email? Write to <a href="mailto:sales@sitekraft.co.uk">sales@sitekraft.co.uk</a></p>
+    </form>
+    <div class="social-links">
+      <a href="https://www.instagram.com/sitekraft.co.uk/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 4 4 2.4 7.1 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.45 1.45 0 1 0 0 2.9 1.45 1.45 0 0 0 0-2.9z"/></svg>Instagram</a>
+      <a href="https://www.facebook.com/sitekraft.uk" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-7h2.4l.4-3h-2.8V9.1c0-.9.3-1.5 1.6-1.5h1.3V4.9c-.3 0-1.1-.1-2.1-.1-2.1 0-3.6 1.3-3.6 3.7V11H8.3v3h2.4v7h2.8z"/></svg>Facebook</a>
+    </div>
+    <ul class="reassure">
         <li>Free homepage mock-up first</li>
         <li>No obligation to buy</li>
         <li>One person, start to finish</li>
@@ -684,7 +727,7 @@ footer ul a{text-decoration:none} footer ul a:hover{color:#fff;text-decoration:u
   <div class="wrap">
     <span class="mono">07 · Say hello</span>
     <h2>Your customers are searching. <em>Be findable.</em></h2>
-    <p>Email us your business name and we'll design your free homepage mock-up. No obligation, no sales calls — just a look at what your website could be.</p>
+    <p>Tell us your business name below and we'll design your free homepage mock-up. No obligation, no sales calls — just a look at what your website could be.</p>
     <div class="ticket">
       <span class="mono">✦ Free mock-up · Launch offer £99 ✦</span>
       <a class="mail" href="mailto:sales@sitekraft.co.uk?subject=Free%20homepage%20mock-up%20please">sales@sitekraft.co.uk</a>
@@ -715,6 +758,10 @@ footer ul a{text-decoration:none} footer ul a:hover{color:#fff;text-decoration:u
       <div>
         <a class="logo" href="#top"><span class="logo-mark">SK</span><span><b>Site<span>Kraft</span></b><small style="color:#D9BBA9">Websites for small business</small></span></a>
         <p>Friendly, fully managed websites for UK small businesses. Launch offer: £99 setup for our first 5 businesses (normally £299) + £29/month managed, or £99 one-off with no monthly maintenance.</p>
+        <div class="social-links">
+      <a href="https://www.instagram.com/sitekraft.co.uk/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 4 4 2.4 7.1 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.45 1.45 0 1 0 0 2.9 1.45 1.45 0 0 0 0-2.9z"/></svg>Instagram</a>
+      <a href="https://www.facebook.com/sitekraft.uk" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-7h2.4l.4-3h-2.8V9.1c0-.9.3-1.5 1.6-1.5h1.3V4.9c-.3 0-1.1-.1-2.1-.1-2.1 0-3.6 1.3-3.6 3.7V11H8.3v3h2.4v7h2.8z"/></svg>Facebook</a>
+    </div>
       </div>
       <div>
         <h4>Explore</h4>
