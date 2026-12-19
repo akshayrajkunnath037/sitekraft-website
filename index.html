@@ -508,14 +508,15 @@ footer .social-links a:hover{color:#fff;border-color:var(--mustard2)}
         <a class="btn" href="mailto:sales@sitekraft.co.uk?subject=Free%20homepage%20mock-up%20please">Get my free mock-up <span class="arr">→</span></a>
         <a class="btn btn-ghost" href="#pricing">See pricing</a>
       </div>
-      <form class="enquiry-form" action="https://formsubmit.co/sales@sitekraft.co.uk" method="POST">
+      <form class="enquiry-form" action="https://api.web3forms.com/submit" method="POST">
+      <input type="hidden" name="access_key" value="741689e1-6b8a-4c05-9845-7824d0027c4c">
+      <input type="hidden" name="subject" value="SiteKraft enquiry">
+      <input type="hidden" name="from_name" value="SiteKraft website">
+      <input type="hidden" name="redirect" value="https://sitekraft.co.uk/thanks.html">
+      <input type="checkbox" name="botcheck" class="hidden" style="display:none">
       <h3>Get your free homepage mock-up</h3>
       <p class="form-sub">Tell us about your business — we'll reply by email with your free mock-up. No obligation, no sales calls.</p>
-      <input type="hidden" name="_subject" value="SiteKraft enquiry">
-      <input type="hidden" name="_captcha" value="true">
-      <input type="hidden" name="_template" value="table">
-      <input type="hidden" name="_next" value="https://sitekraft.co.uk/thanks.html">
-      <input type="hidden" name="Source page" value="homepage">
+      <input type="hidden" name="source_page" value="homepage">
       <label for="f-name-homepage">Your name</label>
       <input id="f-name-homepage" type="text" name="Name" autocomplete="name" placeholder="e.g. Sam Jones">
       <label for="f-biz-homepage">Business name</label>

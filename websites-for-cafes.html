@@ -387,14 +387,15 @@ footer .social-links a:hover{color:#fff;border-color:var(--mustard2)}
     <h2>Launch offer: £99 setup</h2>
     <p>For our first 5 businesses, setup is <b>£99</b> (normally £299) + <b>£29/month</b> fully managed — hosting, security, backups and small changes by email. Prefer no monthly plan? <b>£99 one-off</b> and we hand the website over. Either way, you see a <b>free homepage mock-up</b> with your business name on it before you decide anything.</p>
     <a class="btn btn-mustard" href="mailto:sales@sitekraft.co.uk?subject=Free%20homepage%20mock-up%20please">Email sales@sitekraft.co.uk <span class="arr">→</span></a>
-    <form class="enquiry-form" action="https://formsubmit.co/sales@sitekraft.co.uk" method="POST">
+    <form class="enquiry-form" action="https://api.web3forms.com/submit" method="POST">
+      <input type="hidden" name="access_key" value="741689e1-6b8a-4c05-9845-7824d0027c4c">
+      <input type="hidden" name="subject" value="SiteKraft enquiry">
+      <input type="hidden" name="from_name" value="SiteKraft website">
+      <input type="hidden" name="redirect" value="https://sitekraft.co.uk/thanks.html">
+      <input type="checkbox" name="botcheck" class="hidden" style="display:none">
       <h3>Get your free homepage mock-up</h3>
       <p class="form-sub">Tell us about your business — we'll reply by email with your free mock-up. No obligation, no sales calls.</p>
-      <input type="hidden" name="_subject" value="SiteKraft enquiry">
-      <input type="hidden" name="_captcha" value="true">
-      <input type="hidden" name="_template" value="table">
-      <input type="hidden" name="_next" value="https://sitekraft.co.uk/thanks.html">
-      <input type="hidden" name="Source page" value="cafes">
+      <input type="hidden" name="source_page" value="cafes">
       <label for="f-name-cafes">Your name</label>
       <input id="f-name-cafes" type="text" name="Name" autocomplete="name" placeholder="e.g. Sam Jones">
       <label for="f-biz-cafes">Business name</label>
