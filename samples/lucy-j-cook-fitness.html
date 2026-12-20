@@ -15,7 +15,7 @@ form{display:grid;gap:14px;max-width:620px}label{font-weight:700;color:#ddd}
 footer{padding:40px 5vw;border-top:1px solid #222;color:#999;text-align:center}.sample{background:#ff2e88;color:#fff;text-align:center;padding:9px;font-weight:800}
 </style></head><body>
 <div class="sample">SAMPLE WEBSITE BY SITEKRAFT — made for Lucy J Cook Fitness</div>
-<nav><div class="logo">LUCY J COOK <b>FITNESS</b></div><a class="btn" href="#book">Book a call</a></nav>
+<nav><div class="logo">LUCY J COOK <b>FITNESS</b></div><a class="btn" href="#booking">Book online</a></nav>
 <header class="hero"><div><div class="kicker">PERSONAL TRAINER · ONLINE COACH · BRIGHOUSE</div><h1>Strong.<br><span>Confident.</span><br>No judgement.</h1><p>Proper coaching, a real plan, and someone in your corner. Train with Lucy in Brighouse or online — wherever you are starting from.</p><a class="btn" href="#book">Book a free call →</a> <a class="btn ghost" href="#prices">See prices</a></div></header>
 <div class="marquee"><div>STRENGTH ✦ CONFIDENCE ✦ EMPOWER HER ✦ NO EGO LIFTING ✦ CHEST UP ✦ STRENGTH ✦ CONFIDENCE ✦ EMPOWER HER ✦ NO EGO LIFTING ✦ CHEST UP ✦&nbsp;</div></div>
 
@@ -46,7 +46,23 @@ footer{padding:40px 5vw;border-top:1px solid #222;color:#999;text-align:center}.
 <section class="reveal"><h2>Meet <span>Lucy</span></h2><p class="sub">Rugby from age 11. Military at 17. Ex-RAF aircraft technician and RAF rugby player — now a personal trainer in Brighouse helping women get strong and confident. Direct, funny, and firmly in your corner.</p>
 <div class="grid"><div class="card"><div class="price">105kg</div><p>Deadlift by client Sarah — aged 51. Age is not the limit.</p></div><div class="card"><div class="price">2 gyms</div><p>MP Fit Brighouse + Aden Fitness &amp; Wellbeing.</p></div><div class="card"><div class="price">Online</div><p>Coaching anywhere, not just Brighouse.</p></div></div></section>
 
-<section id="book" class="reveal"><h2>Book a <span>call</span></h2><p class="sub">Tell Lucy your goal. She'll get back to you — no pressure, no judgement.</p>
+<section id="booking" class="reveal"><h2>Book <span>online</span></h2><p class="sub">Pick a session, day and time. Lucy confirms - no DMs back and forth. <b style="color:#ffb3d1">Demo booking system</b></p>
+<div class="goal" id="svc">
+<button class="chip on" onclick="pick(this,'svc','Free consultation call - £0')">Free call · £0</button>
+<button class="chip" onclick="pick(this,'svc','1-to-1 PT session - £45')">PT session · £45</button>
+<button class="chip" onclick="pick(this,'svc','Online coaching start - £150/month')">Online coaching · £150/mo</button></div>
+<div class="goal" id="day"></div><div class="goal" id="time">
+<button class="chip" onclick="pick(this,'time','07:00')">07:00</button><button class="chip" onclick="pick(this,'time','09:30')">09:30</button><button class="chip on" onclick="pick(this,'time','12:00')">12:00</button><button class="chip" onclick="pick(this,'time','17:30')">17:30</button><button class="chip" onclick="pick(this,'time','19:00')">19:00</button></div>
+<form onsubmit="event.preventDefault();booked()"><label>Your name<input id="bname" required placeholder="Name"></label><label>Phone or email<input required placeholder="For confirmation"></label><button class="btn" type="submit">Confirm booking →</button></form>
+<div id="booked" style="margin-top:20px"></div></section>
+<script>
+let sel={svc:'Free consultation call - £0',day:'',time:'12:00'};
+function pick(el,g,v){document.querySelectorAll('#'+g+' .chip').forEach(c=>c.classList.remove('on'));el.classList.add('on');sel[g]=v}
+let days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],mons=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],dh='';
+for(let i=1;i<=7;i++){let d=new Date();d.setDate(d.getDate()+i);let label=days[d.getDay()]+' '+d.getDate()+' '+mons[d.getMonth()];if(i==1)sel.day=label;dh+='<button class="chip'+(i==1?' on':'')+'" onclick="pick(this,\'day\',\''+label+'\')">'+label+'</button>'}
+document.getElementById('day').innerHTML=dh;
+function booked(){document.getElementById('booked').innerHTML='<div id="plan">✅ <b>Booked, '+document.getElementById('bname').value+'!</b><br>'+sel.svc+'<br>'+sel.day+' at '+sel.time+'<br><small>Demo only - on the live site Lucy gets this instantly and you get a confirmation.</small></div>'}
+</script><section id="book" class="reveal"><h2>Book a <span>call</span></h2><p class="sub">Tell Lucy your goal. She'll get back to you — no pressure, no judgement.</p>
 <form onsubmit="event.preventDefault();this.innerHTML='<h3>✅ You are in!</h3><p>Lucy will be in touch soon. Chest up.</p>'">
 <label>Your name<input required placeholder="Name"></label><label>Phone or email<input required placeholder="How should Lucy reach you?"></label>
 <label>Your goal<select><option>Get strong</option><option>Feel confident</option><option>Start from zero</option><option>Online coaching</option></select></label>
