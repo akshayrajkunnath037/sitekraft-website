@@ -46,15 +46,16 @@ footer{padding:40px 5vw;border-top:1px solid #222;color:#999;text-align:center}.
 <section class="reveal"><h2>Meet <span>Lucy</span></h2><p class="sub">Rugby from age 11. Military at 17. Ex-RAF aircraft technician and RAF rugby player — now a personal trainer in Brighouse helping women get strong and confident. Direct, funny, and firmly in your corner.</p>
 <div class="grid"><div class="card"><div class="price">105kg</div><p>Deadlift by client Sarah — aged 51. Age is not the limit.</p></div><div class="card"><div class="price">2 gyms</div><p>MP Fit Brighouse + Aden Fitness &amp; Wellbeing.</p></div><div class="card"><div class="price">Online</div><p>Coaching anywhere, not just Brighouse.</p></div></div></section>
 
-<section id="booking" class="reveal"><h2>Book <span>online</span></h2><p class="sub">Pick a session, day and time. Lucy confirms - no DMs back and forth. <b style="color:#ffb3d1">Demo booking system</b></p>
+<section id="booking" class="reveal"><h2>Book <span>online</span></h2><p class="sub">Live availability - booked slots disappear automatically, so nobody can double-book. Lucy updates her schedule anytime from her own login. <b style="color:#ffb3d1">Demo booking system</b></p>
 <div class="goal" id="svc">
 <button class="chip on" onclick="pick(this,'svc','1-to-1 PT session - £45')">PT session · £45</button>
 <button class="chip" onclick="pick(this,'svc','Personalised training plan - £50 + £30/month')">Training plan · £50</button>
 <button class="chip" onclick="pick(this,'svc','Online coaching start - £150/month')">Online coaching · £150/mo</button></div>
 <div class="goal" id="day"></div><div class="goal" id="time">
-<button class="chip" onclick="pick(this,'time','07:00')">07:00</button><button class="chip" onclick="pick(this,'time','09:30')">09:30</button><button class="chip on" onclick="pick(this,'time','12:00')">12:00</button><button class="chip" onclick="pick(this,'time','17:30')">17:30</button><button class="chip" onclick="pick(this,'time','19:00')">19:00</button></div>
+<button class="chip" onclick="pick(this,'time','07:00')">07:00</button><button class="chip" disabled style="opacity:.35;text-decoration:line-through">09:30 Booked</button><button class="chip on" onclick="pick(this,'time','12:00')">12:00</button><button class="chip" disabled style="opacity:.35;text-decoration:line-through">17:30 Booked</button><button class="chip" onclick="pick(this,'time','19:00')">19:00</button></div>
 <form onsubmit="event.preventDefault();booked()"><label>Your name<input id="bname" required placeholder="Name"></label><label>Phone or email<input required placeholder="For confirmation"></label><button class="btn" type="submit">Confirm booking →</button></form>
-<div id="booked" style="margin-top:20px"></div></section>
+<div id="booked" style="margin-top:20px"></div>
+<div class="card" style="margin-top:26px"><h3>🔐 Lucy's admin (demo)</h3><p>Lucy logs in, blocks holidays / opens extra slots - the website updates instantly for everyone.</p><div class="goal"><button class="chip" onclick="this.textContent='✅ Saturday opened'">Open Saturday</button><button class="chip" onclick="this.textContent='✅ Holiday blocked'">Block holiday</button><button class="chip" onclick="this.textContent='✅ Evening slots added'">Add evening slots</button></div></div></section>
 <script>
 let sel={svc:'1-to-1 PT session - £45',day:'',time:'12:00'};
 function pick(el,g,v){document.querySelectorAll('#'+g+' .chip').forEach(c=>c.classList.remove('on'));el.classList.add('on');sel[g]=v}
