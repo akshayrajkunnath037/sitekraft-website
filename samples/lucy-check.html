@@ -352,6 +352,7 @@ function esc(v){
 function el(id){return document.getElementById(id)}
 function toast(m){var t=el('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none'},4200)}
 function show(v){
+  if(v==='booking'&&!currentUser)v='auth';
   document.querySelectorAll('.view').forEach(function(x){x.classList.remove('on')});
   el('view-'+v).classList.add('on');document.body.classList.toggle('adminview',v==='admin');window.scrollTo(0,0);renderNav();
   if(v==='booking')renderSlots();
@@ -828,7 +829,7 @@ async function setNewPassword(e){
 }
 
 // ---------- Booking ----------
-function openBooking(){show('booking')}
+function openBooking(){if(!currentUser){toast('Sign in or create account to book — or DM Lucy and she can set it up for you');show('auth');return}show('booking')}
 function lockedSlot(){toast('🔒 Priority members first — opens 7 days before. Buy a bundle to get priority.')}
 function requireSignInToBook(){toast('Sign in or create account to book — or DM Lucy and she can set it up for you');closeModal('book');show('auth');authTab('signin')}
 async function renderSlots(){
