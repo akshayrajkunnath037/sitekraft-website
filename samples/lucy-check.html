@@ -890,7 +890,7 @@ async function renderAccount(){
     +(upcoming.length?upcoming.map(accountBookingRow).join(''):'<p class="sub">No upcoming bookings yet.</p>')
     +(past.length?'<h4 style="color:#999">Past / declined / cancelled</h4>'+past.map(accountBookingRow).join(''):'')
     +'</div>';
-  h+='<div class="panel" id="bundles"><h3>Sessions &amp; bundles</h3><p class="sub">Memberships = £40/session + priority booking 14 days ahead. Request a bundle and Lucy will arrange payment with you directly — sessions are added once she confirms.</p><div class="grid">'
+  h+='<div class="panel" id="bundles"><h3>Sessions &amp; bundles</h3><p class="sub">Memberships = £40/session + priority booking 14 days ahead. Request a bundle and Lucy will arrange payment with you directly — sessions are added once she confirms — then you can book/block that many sessions (2, 4 or 6) from your bundle, 1 session deducted per confirmed booking.</p><div class="grid">'
     +bundleCard('2-session membership',80,2)+bundleCard('4-session membership',160,4)+bundleCard('6-session membership',240,6)
     +bundleCard('Pay as you go session',45,1)+bundleCard('Last-minute session',40,1)
     +'</div><p class="note">Online coaching £150/month and personalised plan £50 + £30/month — <a href="#" onclick="enquiryAbout(\'Online coaching\');return false"><b>enquire here</b></a>.</p></div>';
