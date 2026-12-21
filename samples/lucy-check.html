@@ -1043,11 +1043,11 @@ async function renderAdmin(){
     +'</div>';
 
   h+='<div class="panel adminsec" data-sec="slots" style="display:none"><h3>🗓️ Slot management</h3>'
-    +'<p class="sub">Publish the next 14 days of slots, then block any time you are away or busy.</p>'
+    +'<p class="sub">Showing next 7 days per gym. Block any time you are away or busy.</p>'
     +'<button class="btn" id="genSlotsBtn" onclick="generateSlots()">Generate next 14 days</button>'
     +'<div class="err" id="genSlotsErr"></div>'
     +(['MP Fit Brighouse','Aden Fitwell'].map(function(gym){
-        var gs=slots.filter(function(x){return x.gym===gym});
+        var gs=slots.filter(function(x){return x.gym===gym}).slice(0,35);
         return '<h4 style="margin:22px 0 8px">🏋️ '+esc(gym)+' ('+gs.length+' slots)</h4>'
           +(gs.length?'<div class="tablewrap"><table><thead><tr><th>Date</th><th>Time</th><th>Type</th><th>Status</th><th></th></tr></thead><tbody>'
             +gs.map(function(s){
@@ -1061,12 +1061,11 @@ async function renderAdmin(){
     +'</div>';
 
   h+='<div class="panel adminsec" data-sec="customers" style="display:none"><h3>👥 All customers ('+customers.length+')</h3>'
-    +(customers.length?'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Joined</th><th>Member</th><th>Sessions</th><th>Quiz</th><th>Recommended bundle</th><th>Bookings</th><th>Delete</th></tr></thead><tbody>'
+    +(customers.length?'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Member</th><th>Sessions left</th><th>Delete</th></tr></thead><tbody>'
         +customers.map(function(p){
-            return '<tr><td><b>'+esc(p.name||'—')+'</b></td><td>'+esc(p.email||'')+'</td><td>'+esc(p.mobile||'—')+'</td><td>'+esc(fmtJoined(p.created_at))+'</td>'
+            return '<tr><td><b>'+esc(p.name||'—')+'</b></td><td>'+esc(p.email||'')+'</td><td>'+esc(p.mobile||'—')+'</td>'
               +'<td>'+(p.is_member?'<span class="badge b-conf">⭐ Member</span>':'<span class="badge b-pend">Non-member</span>')+'</td>'
-              +'<td>'+esc(p.sessions_remaining==null?0:p.sessions_remaining)+'</td><td>'+esc(quizSummary(p.quiz))+'</td>'
-              +'<td>'+esc(p.recommended_bundle||'—')+'</td><td>'+esc(bookingCounts[p.id]||0)+'</td>'
+              +'<td>'+esc(p.sessions_remaining==null?0:p.sessions_remaining)+'</td>'
               +'<td><button class="btn small dark" onclick="deleteCustomer(\''+esc(p.id)+'\',\''+esc((p.name||'this member').replace(/'/g,''))+'\')">Delete</button></td></tr>';
           }).join('')
         +'</tbody></table></div>'
