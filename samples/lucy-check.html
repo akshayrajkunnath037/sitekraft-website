@@ -978,7 +978,7 @@ function accountBookingRow(b){
   var when=slot.starts_at?fmtDate(slot.starts_at)+' · '+fmtTime(slot.starts_at):'Date to be confirmed';
   var h='<div class="row"><div><b>'+esc(when)+'</b> — '+esc(slot.session_type||'1-to-1 PT session')
     +'<br><span class="note">'+esc(slot.gym||'')+' · '+esc(bookingPriceLabel(b))+'</span></div><div>'+badge(b.status);
-  if(b.status==='approved')h+='<br><span class="note">'+(b.uses_session?(+b.price>0?'Lucy will message you about the £'+esc(b.price)+' Aden fee.':'Using 1 session from your balance — no payment needed.'):'Lucy will message you to arrange payment.')+'</span>';
+  if(b.status==='pending'&&!b.uses_session)h+='<br><span class="note">Lucy will message you to arrange payment.</span>';
   if(b.status==='pending'||b.status==='approved'){
     h+=' <button class="btn small dark" onclick="cancelBooking(\''+esc(b.id)+'\')">Cancel</button>';
   }
