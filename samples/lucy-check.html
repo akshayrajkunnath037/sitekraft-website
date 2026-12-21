@@ -197,7 +197,7 @@ label{font-weight:700;color:#ddd;display:block;margin-bottom:6px}form{display:gr
 <!-- BOOKING -->
 <div class="view" id="view-booking"><div class="wrap" style="max-width:1180px">
  <h2>Book <span>online</span></h2>
- <p class="sub">Pick a slot and send your request. <b style="color:#fff">Lucy approves it first</b>, then you get a payment link by text/email — once paid, your session is confirmed and you get a confirmation text + a reminder 24 hours before.</p>
+ <p class="sub">Pick a slot and send your request. <b style="color:#fff">Lucy approves it first</b>, then <b style="color:#fff">Lucy will message you to arrange payment</b> directly with her. Once she confirms, you get a confirmation text + a reminder 24 hours before.</p>
  <div class="panel" id="priorityNote"></div>
  <div class="calc" style="max-width:640px">
   <div><label>Gym</label><select id="bookGym" onchange="renderSlots()"><option>MP Fit Brighouse</option><option>Aden Fitwell (+£5)</option></select></div>
@@ -216,7 +216,7 @@ label{font-weight:700;color:#ddd;display:block;margin-bottom:6px}form{display:gr
 <!-- ADMIN -->
 <div class="view" id="view-admin"><div class="wrap" style="max-width:1000px">
  <h2>Lucy's <span>admin</span></h2>
- <p class="sub">Approve requests, send payment links, manage slots and members.</p>
+ <p class="sub">Approve requests, arrange payment with clients directly, mark confirmed, manage slots and members.</p>
  <div id="adminBody"></div>
 </div></div>
 
@@ -228,7 +228,7 @@ label{font-weight:700;color:#ddd;display:block;margin-bottom:6px}form{display:gr
 
 <!-- MODALS -->
 <div class="modal" id="modal-terms"><div class="mbox"><h3>Terms &amp; Conditions</h3>
- <p class="sub"><b style="color:#fff">Bookings.</b> A booking is a request until Lucy approves it. Your slot is held while pending. Once approved you receive a payment link; your session is confirmed only when payment is received (or a bundle session is used).</p>
+ <p class="sub"><b style="color:#fff">Bookings.</b> A booking is a request until Lucy approves it. Your slot is held while pending. Once approved, Lucy will message you to arrange payment directly with her; your session is confirmed once Lucy marks it confirmed (or a bundle session is used).</p>
  <p class="sub"><b style="color:#fff">Cancellation.</b> Please give at least 24 hours' notice to cancel or move a session. Sessions cancelled with less than 24 hours' notice may be charged in full / a bundle session deducted.</p>
  <p class="sub"><b style="color:#fff">Membership priority.</b> Members can book up to 14 days ahead. Non-members can book remaining slots within 7 days (1 week) of the session.</p>
  <p class="sub"><b style="color:#fff">Bundles.</b> Membership sessions are £40 per session (2/4/6 per month). Sessions at Aden Fitwell are +£5. Pay-as-you-go is £45, last-minute sessions £40 when available.</p>
@@ -237,7 +237,7 @@ label{font-weight:700;color:#ddd;display:block;margin-bottom:6px}form{display:gr
  <button class="btn" onclick="closeModal('terms')">Close</button></div></div>
 
 <div class="modal" id="modal-privacy"><div class="mbox"><h3>Privacy</h3>
- <p class="sub">Your name, email, mobile and quiz answers are used only to manage your account, bookings, payments and appointment texts/emails. Your details are never sold. You can ask Lucy to delete your account and data at any time.</p>
+ <p class="sub">Your name, email, mobile and quiz answers are used only to manage your account, bookings and appointment texts/emails. Your details are never sold. You can ask Lucy to delete your account and data at any time.</p>
  <button class="btn" onclick="closeModal('privacy')">Close</button></div></div>
 
 <div class="modal" id="modal-book"><div class="mbox"><h3>Request this session?</h3><div id="bookConfirmBody"></div>
@@ -246,16 +246,11 @@ label{font-weight:700;color:#ddd;display:block;margin-bottom:6px}form{display:gr
   <button class="btn dark" onclick="closeModal('book')">Back</button>
  </div></div></div>
 
-<div class="modal" id="modal-pay"><div class="mbox"><h3 id="payTitle">Payment</h3><div id="payBody"></div>
- <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
-  <button class="btn" id="payBtn" onclick="completePayment()">Pay now (demo)</button>
-  <button class="btn dark" onclick="closeModal('pay')">Cancel</button>
- </div><p class="note">Demo checkout — live site uses secure Stripe payment. No card details are taken here.</p></div></div>
 
 <div class="toast" id="toast"></div>
 
 <script>
-var KEY='ljc_state_v1', TIMES=['07:00','09:30','12:00','17:30','19:00'];
+var KEY='ljc_state_v2', TIMES=['07:00','09:30','12:00','17:30','19:00'];
 function dstr(d){return d.toISOString().slice(0,10)}
 function addDays(n){var d=new Date();d.setDate(d.getDate()+n);return d}
 function fmtDate(s){return new Date(s+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}
@@ -266,7 +261,7 @@ function seed(){
  ],bookings:[
   {id:'b1',email:'client@gmail.com',name:'Demo Client',date:dstr(addDays(2)),time:'09:30',gym:'MP Fit Brighouse',type:'1-to-1 PT session',status:'Confirmed',price:40},
   {id:'b2',email:'sarah@example.com',name:'Sarah M',date:dstr(addDays(1)),time:'17:30',gym:'MP Fit Brighouse',type:'1-to-1 PT session',status:'Pending approval',price:45}
- ],blocked:[],texts:[
+ ],blocked:[],bundleRequests:[],texts:[
   {to:'07700900001',when:'On confirmation',msg:'Hi Demo Client, you are booked with Lucy J Cook Fitness on '+fmtDate(dstr(addDays(2)))+' at 09:30 at MP Fit Brighouse. See you there! Reply to this text if you need to change anything (24h notice please).'},
   {to:'07700900001',when:'24h before',msg:'Reminder: your PT session with Lucy is tomorrow '+fmtDate(dstr(addDays(2)))+' at 09:30 at MP Fit Brighouse. Bring water and trainers. See you then!'}
  ],session:null,admin:false};
@@ -274,6 +269,7 @@ function seed(){
 }
 var S;
 try{S=JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){S=seed()}
+if(!S.bundleRequests)S.bundleRequests=[];
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function me(){return S.users.filter(function(u){return u.email===S.session})[0]||null}
 function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(function(){t.style.display='none'},3400)}
@@ -379,7 +375,7 @@ function pickSlot(date,time){
  var gym=document.getElementById('bookGym').value,type=document.getElementById('bookType').value;
  var price=type.indexOf('Last-minute')===0?40:(u&&u.member?40:45);if(gym.indexOf('Aden')===0)price+=5;
  chosen={date:date,time:time,gym:gym,type:type,price:price};
- document.getElementById('bookConfirmBody').innerHTML='<p class="sub"><b style="color:#fff">'+type+'</b><br>'+fmtDate(date)+' at '+time+'<br>'+gym+'<br>Price: <b style="color:#fff">£'+price+'</b>'+(u&&u.sessions>0?' (or use 1 of your '+u.sessions+' bundle sessions)':'')+'</p><p class="sub">How it works: <b style="color:#fff">1.</b> You send the request — slot held for you. <b style="color:#fff">2.</b> Lucy approves. <b style="color:#fff">3.</b> You get a payment link by text/email. <b style="color:#fff">4.</b> Once paid, confirmed + text confirmation and a 24h reminder.</p>';
+ document.getElementById('bookConfirmBody').innerHTML='<p class="sub"><b style="color:#fff">'+type+'</b><br>'+fmtDate(date)+' at '+time+'<br>'+gym+'<br>Price: <b style="color:#fff">£'+price+'</b>'+(u&&u.sessions>0?' (or use 1 of your '+u.sessions+' bundle sessions)':'')+'</p><p class="sub">How it works: <b style="color:#fff">1.</b> You send the request — slot held for you. <b style="color:#fff">2.</b> Lucy approves. <b style="color:#fff">3.</b> Lucy will message you to arrange payment directly with her. <b style="color:#fff">4.</b> Once Lucy marks it confirmed, you get a text confirmation and a 24h reminder.</p>';
  openModal('book');
 }
 function confirmBooking(){
@@ -387,12 +383,12 @@ function confirmBooking(){
  S.bookings.push({id:'b'+Date.now(),email:u.email,name:u.name,date:chosen.date,time:chosen.time,gym:chosen.gym,type:chosen.type,status:'Pending approval',price:chosen.price});
  save();closeModal('book');toast('Request sent ✅ Lucy will approve it — watch your texts');show('account');
 }
-function badge(st){var c=st==='Confirmed'?'b-conf':st==='Declined'?'b-decl':st==='Payment link sent'?'b-pay':'b-pend';return '<span class="badge '+c+'">'+st+'</span>'}
+function badge(st){var c=st==='Confirmed'?'b-conf':st==='Declined'?'b-decl':st==='Approved'?'b-pay':'b-pend';return '<span class="badge '+c+'">'+st+'</span>'}
 function bookingRow(b,admin){
  var h='<div class="row"><div><b>'+fmtDate(b.date)+' · '+b.time+'</b> — '+b.type+'<br><span class="note">'+b.gym+' · £'+b.price+(admin?' · '+b.name+' ('+b.email+')':'')+'</span></div><div>'+badge(b.status);
  if(admin&&b.status==='Pending approval')h+=' <button class="btn small" onclick="approve(\''+b.id+'\')">Approve</button> <button class="btn small dark" onclick="decline(\''+b.id+'\')">Decline</button>';
- if(admin&&b.status==='Payment link sent')h+=' <button class="btn small" onclick="markPaid(\''+b.id+'\')">Simulate payment received</button>';
- if(!admin&&b.status==='Payment link sent')h+=' <button class="btn small" onclick="payBooking(\''+b.id+'\')">Pay £'+b.price+' now</button>';
+ if(admin&&b.status==='Approved')h+=' <button class="btn small" onclick="markConfirmed(\''+b.id+'\')">Mark confirmed</button>';
+ if(!admin&&b.status==='Approved')h+='<br><span class="note">Lucy will message you to arrange payment.</span>';
  h+='</div></div>';return h;
 }
 function renderAccount(){
@@ -402,39 +398,39 @@ function renderAccount(){
  var up=mine.filter(function(b){return b.date>=dstr(new Date())&&b.status!=='Declined'});
  var past=mine.filter(function(b){return b.date<dstr(new Date())||b.status==='Declined'});
  var h='<div class="panel"><div class="row"><div><h3 style="margin:0">'+u.name+'</h3><span class="note">'+u.email+(u.mobile?' · '+u.mobile:'')+'</span><br>'+(u.member?'<span class="badge b-conf">⭐ Member — priority booking</span>':'<span class="badge b-pend">Non-member — books 1 week ahead</span>')+'</div><div style="text-align:center"><div class="stat">'+u.sessions+'</div><span class="note">sessions remaining</span></div></div>';
- h+='<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn" onclick="openBooking()">Book a session</button><button class="btn ghost" onclick="document.getElementById(\'bundles\').scrollIntoView({behavior:\'smooth\'})">Top up sessions</button></div></div>';
+ h+='<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn" onclick="openBooking()">Book a session</button><button class="btn ghost" onclick="document.getElementById(\'bundles\').scrollIntoView({behavior:\'smooth\'})">Request sessions</button></div></div>';
  if(u.quiz&&u.rec){h+='<div class="panel"><h3>🎯 Your quiz &amp; recommended bundle</h3><p class="sub">Budget £'+u.quiz.budget+' · '+u.quiz.where+' · '+u.quiz.exp+' · Goal: '+u.quiz.goal+'</p><p class="sub"><b style="color:#fff">'+u.rec.name+' — £'+u.rec.price+(u.rec.name==='Pay as you go'?'':'/month')+'</b><br>'+u.rec.why+'</p></div>'}
  h+='<div class="panel"><h3>My bookings</h3>'+(up.length?up.map(function(b){return bookingRow(b,false)}).join(''):'<p class="sub">No upcoming bookings yet.</p>')+(past.length?'<h4 style="color:#999">Past / declined</h4>'+past.map(function(b){return bookingRow(b,false)}).join(''):'')+'</div>';
- h+='<div class="panel" id="bundles"><h3>Buy sessions &amp; bundles</h3><p class="sub">Memberships = £40/session + priority booking 14 days ahead.</p><div class="grid">'
+ h+='<div class="panel" id="bundles"><h3>Sessions &amp; bundles</h3><p class="sub">Memberships = £40/session + priority booking 14 days ahead. Request a bundle and Lucy will arrange payment with you directly — sessions are added once she confirms.</p><div class="grid">'
   +bundleCard('2-session membership',80,2)+bundleCard('4-session membership',160,4)+bundleCard('6-session membership',240,6)
   +bundleCard('Pay as you go session',45,1)+bundleCard('Last-minute session',40,1)
   +'</div><p class="note">Online coaching £150/month and personalised plan £50 + £30/month — <a href="#" onclick="enquiryAbout(\'Online coaching\');return false"><b>enquire here</b></a>.</p></div>';
+ var myReqs=(S.bundleRequests||[]).filter(function(r){return r.email===u.email&&r.status==='Pending'});
+ if(myReqs.length)h+='<div class="panel"><h3>⏳ Bundle requests</h3>'+myReqs.map(function(r){return '<div class="row"><div><b>'+r.name+'</b> — £'+r.price+'<br><span class="note">Lucy will arrange payment with you directly.</span></div><span class="badge b-pend">Pending</span></div>'}).join('')+'</div>';
  var myTexts=S.texts.filter(function(t){return t.to===u.mobile});
  h+='<div class="panel"><h3>📱 Texts from Lucy</h3>'+(myTexts.length?myTexts.map(function(t){return '<div class="textlog"><b>'+t.when+'</b> · to '+t.to+'<br>'+t.msg+'</div>'}).join(''):'<p class="sub">Confirmation and 24h reminder texts will appear here.</p>')+'</div>';
  el.innerHTML=h;
 }
-function bundleCard(name,price,n){return '<div class="card"><h3>'+name+'</h3><div class="price">£'+price+'</div><p>'+n+' session'+(n>1?'s':'')+(name.indexOf('membership')>0?' · member priority':'')+'</p><button class="btn small" onclick="buyBundle(\''+name+'\','+price+','+n+')">Buy — £'+price+'</button></div>'}
-var payAction=null;
-function buyBundle(name,price,n){
- document.getElementById('payTitle').textContent=name;
- document.getElementById('payBody').innerHTML='<p class="sub">Total: <b style="color:#fff">£'+price+'</b> for '+n+' session'+(n>1?'s':'')+'.</p>';
- payAction=function(){var u=me();u.sessions+=n;if(name.indexOf('membership')>0)u.member=true;save();closeModal('pay');renderAccount();renderNav();toast('✅ '+n+' session'+(n>1?'s':'')+' added'+(u.member?' — member priority active ⭐':''))};
- openModal('pay');
+function bundleCard(name,price,n){return '<div class="card"><h3>'+name+'</h3><div class="price">£'+price+'</div><p>'+n+' session'+(n>1?'s':'')+(name.indexOf('membership')>0?' · member priority':'')+'</p><button class="btn small" onclick="requestBundle(\''+name+'\','+price+','+n+')">Request bundle — £'+price+'</button></div>'}
+function requestBundle(name,price,n){
+ var u=me();if(!u){show('auth');return}
+ if((S.bundleRequests||[]).some(function(r){return r.email===u.email&&r.name===name&&r.status==='Pending'})){toast('Already requested — Lucy will arrange payment with you');return}
+ S.bundleRequests.push({id:'r'+Date.now(),email:u.email,name:name,price:price,n:n,status:'Pending'});
+ save();renderAccount();toast('Request sent ✅ Lucy will arrange payment with you directly');
 }
-function payBooking(id){
- var b=S.bookings.filter(function(x){return x.id===id})[0];if(!b)return;
- document.getElementById('payTitle').textContent='Pay for your session';
- document.getElementById('payBody').innerHTML='<p class="sub">'+fmtDate(b.date)+' at '+b.time+' · '+b.gym+'<br>Total: <b style="color:#fff">£'+b.price+'</b></p>';
- payAction=function(){closeModal('pay');markPaid(id);show('account')};
- openModal('pay');
+function confirmBundle(id){
+ var r=(S.bundleRequests||[]).filter(function(x){return x.id===id})[0];if(!r||r.status!=='Pending')return;
+ var u=S.users.filter(function(x){return x.email===r.email})[0];if(!u)return;
+ r.status='Confirmed';u.sessions+=r.n;if(r.name.indexOf('membership')>0)u.member=true;
+ if(u.mobile)S.texts.push({to:u.mobile,when:'Bundle confirmed',msg:'Hi '+u.name.split(' ')[0]+', your '+r.name+' is confirmed — '+r.n+' session'+(r.n>1?'s':'')+' added to your account. Book anytime on lucyjcookfitness.co.uk'});
+ save();renderAdmin();toast('✅ '+r.n+' sessions added for '+u.name+(u.member?' — member priority active ⭐':''));
 }
-function completePayment(){if(payAction)payAction()}
 function approve(id){
  var b=S.bookings.filter(function(x){return x.id===id})[0];if(!b)return;
- b.status='Payment link sent';
+ b.status='Approved';
  var u=S.users.filter(function(x){return x.email===b.email})[0];
- if(u&&u.mobile)S.texts.push({to:u.mobile,when:'Payment link',msg:'Hi '+b.name.split(' ')[0]+', Lucy approved your session on '+fmtDate(b.date)+' at '+b.time+' ('+b.gym+'). Pay here to confirm: lucyjcookfitness.co.uk/pay/'+b.id+' — £'+b.price+'. Your slot is held for you.'});
- save();renderAdmin();toast('Approved ✅ Payment link text sent to '+b.name);
+ if(u&&u.mobile)S.texts.push({to:u.mobile,when:'Approved',msg:'Hi '+b.name.split(' ')[0]+', Lucy approved your session on '+fmtDate(b.date)+' at '+b.time+' ('+b.gym+') — £'+b.price+'. Lucy will message you to arrange payment. Your slot is held for you.'});
+ save();renderAdmin();toast('Approved ✅ '+b.name+' texted — arrange payment with them, then Mark confirmed');
 }
 function decline(id){
  var b=S.bookings.filter(function(x){return x.id===id})[0];if(!b)return;b.status='Declined';
@@ -442,7 +438,7 @@ function decline(id){
  if(u&&u.mobile)S.texts.push({to:u.mobile,when:'Declined',msg:'Hi '+b.name.split(' ')[0]+', sorry — Lucy can\'t do '+fmtDate(b.date)+' at '+b.time+'. Please pick another slot on lucyjcookfitness.co.uk and she\'ll sort you out.'});
  save();renderAdmin();toast('Declined — client texted, slot released');
 }
-function markPaid(id){
+function markConfirmed(id){
  var b=S.bookings.filter(function(x){return x.id===id})[0];if(!b)return;b.status='Confirmed';
  var u=S.users.filter(function(x){return x.email===b.email})[0];
  if(u){if(u.sessions>0&&b.price<=45){/* session credit kept simple in demo */}}
@@ -455,9 +451,11 @@ function markPaid(id){
 function renderAdmin(){
  var el=document.getElementById('adminBody');
  if(!S.admin){el.innerHTML='<div class="panel"><p class="sub">Admin is for Lucy only.</p><button class="btn" onclick="adminLogin()">Lucy login</button></div>';return}
- var pend=S.bookings.filter(function(b){return b.status==='Pending approval'||b.status==='Payment link sent'});
+ var pend=S.bookings.filter(function(b){return b.status==='Pending approval'||b.status==='Approved'});
  var conf=S.bookings.filter(function(b){return b.status==='Confirmed'});
  var h='<div class="panel"><h3>⏳ Requests needing action ('+pend.length+')</h3>'+(pend.length?pend.map(function(b){return bookingRow(b,true)}).join(''):'<p class="sub">All clear — no pending requests.</p>')+'</div>';
+ var reqs=(S.bundleRequests||[]).filter(function(r){return r.status==='Pending'});
+ h+='<div class="panel"><h3>🎟️ Bundle requests ('+reqs.length+')</h3>'+(reqs.length?reqs.map(function(r){var ru=S.users.filter(function(x){return x.email===r.email})[0];return '<div class="row"><div><b>'+r.name+'</b> — £'+r.price+'<br><span class="note">'+(ru?ru.name+' ('+r.email+')':r.email)+' · arrange payment directly, then confirm</span></div><button class="btn small" onclick="confirmBundle(\''+r.id+'\')">Confirm bundle</button></div>'}).join(''):'<p class="sub">No bundle requests waiting.</p>')+'</div>';
  h+='<div class="panel"><h3>✅ Confirmed bookings</h3>'+(conf.length?conf.map(function(b){return bookingRow(b,true)}).join(''):'<p class="sub">None yet.</p>')+'</div>';
  h+='<div class="panel"><h3>🗓️ Block a slot (holiday / busy)</h3><form onsubmit="blockSlot(event)"><div><label>Date</label><input type="date" id="blkDate" required></div><div><label>Time</label><select id="blkTime">'+TIMES.map(function(t){return '<option>'+t+'</option>'}).join('')+'</select></div><button class="btn small">Block slot</button></form>'
    +(S.blocked.length?'<p class="note">Blocked: '+S.blocked.join(' · ')+'</p>':'')+'</div>';
