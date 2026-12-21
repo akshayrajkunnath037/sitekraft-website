@@ -943,6 +943,14 @@ function quizSummary(q){
   if(!q)return '—';
   return '£'+(q.budget||'?')+' · '+(q.where||'')+' · '+(q.exp||'')+' · '+(q.goal||'');
 }
+
+async function deleteCustomer(id,name){
+  if(!confirm('Are you sure you want to delete '+name+'?\n\nThis removes the member, their bookings and bundle requests. This cannot be undone.'))return;
+  var res=await sb.rpc('delete_customer',{p_customer_id:id});
+  if(res.error){toast('Delete failed: '+res.error.message);return}
+  toast('Member deleted ✅');
+  renderAdmin();
+}
 async function renderAdmin(){
   var box=el('adminBody');
   if(!BACKEND_READY){
@@ -1040,12 +1048,13 @@ async function renderAdmin(){
     +'</div>';
 
   h+='<div class="panel"><h3>👥 All customers ('+customers.length+')</h3>'
-    +(customers.length?'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Joined</th><th>Member</th><th>Sessions</th><th>Quiz</th><th>Recommended bundle</th><th>Bookings</th></tr></thead><tbody>'
+    +(customers.length?'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Joined</th><th>Member</th><th>Sessions</th><th>Quiz</th><th>Recommended bundle</th><th>Bookings</th><th>Delete</th></tr></thead><tbody>'
         +customers.map(function(p){
             return '<tr><td><b>'+esc(p.name||'—')+'</b></td><td>'+esc(p.email||'')+'</td><td>'+esc(p.mobile||'—')+'</td><td>'+esc(fmtJoined(p.created_at))+'</td>'
               +'<td>'+(p.is_member?'<span class="badge b-conf">⭐ Member</span>':'<span class="badge b-pend">Non-member</span>')+'</td>'
               +'<td>'+esc(p.sessions_remaining==null?0:p.sessions_remaining)+'</td><td>'+esc(quizSummary(p.quiz))+'</td>'
-              +'<td>'+esc(p.recommended_bundle||'—')+'</td><td>'+esc(bookingCounts[p.id]||0)+'</td></tr>';
+              +'<td>'+esc(p.recommended_bundle||'—')+'</td><td>'+esc(bookingCounts[p.id]||0)+'</td>'
+              +'<td><button class="btn small dark" onclick="deleteCustomer(\''+esc(p.id)+'\',\''+esc((p.name||'this member').replace(/'/g,''))+'\')">Delete</button></td></tr>';
           }).join('')
         +'</tbody></table></div>'
       :'<p class="sub">No customers yet. New accounts will appear here as soon as people sign up.</p>')
