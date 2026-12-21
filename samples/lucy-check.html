@@ -34,7 +34,7 @@ label{font-weight:700;color:#ddd;display:block;margin-bottom:6px}form{display:gr
 .note{color:#999;font-size:13px;line-height:1.6}.err{color:#ff7aa8;font-weight:700;min-height:20px}.ok{color:#7be495;font-weight:700}
 .check{display:flex;gap:10px;align-items:flex-start;font-weight:400;color:#ccc;line-height:1.5}.check input{width:auto;margin-top:3px;transform:scale(1.3)}
 .otp{display:flex;gap:8px}.otp input{text-align:center;font-size:24px;font-weight:900;padding:14px 4px}
-.days{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:20px}@media(max-width:900px){.days{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){.days{grid-template-columns:1fr}}
+.admingrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.adminday{background:#151515;border:1px solid #2a2a2a;border-radius:12px;padding:6px;min-width:0}.adminday h5{margin:2px 0 6px;font-size:11px;color:#ff4fa3}.adminslot{border:1px solid #333;border-radius:9px;padding:5px 2px;margin-bottom:5px;text-align:center;font-size:11px}.adminslot b{font-size:12px}.adminslot button{font-size:10px;padding:3px 5px;margin:2px 1px 0;border-radius:20px;border:0;cursor:pointer;background:#ff2e88;color:#fff}.adminslot button.dark{background:#333}.days{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:20px}@media(max-width:900px){.days{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){.days{grid-template-columns:1fr}}
 .day{background:#151515;border:1px solid #2a2a2a;border-radius:18px;padding:16px}.day h4{margin:0 0 10px;font-size:15px}
 .slot{display:block;width:100%;margin:7px 0;padding:10px;border-radius:10px;border:1px solid #ff2e88;background:#2a0f1c;color:#fff;font-weight:800;cursor:pointer}
 .slot.booked{background:#222;border-color:#333;color:#777;cursor:not-allowed}.slot.locked{background:#191919;border-color:#444;color:#999;font-size:12px;cursor:pointer}
@@ -1043,19 +1043,24 @@ async function renderAdmin(){
     +'</div>';
 
   h+='<div class="panel adminsec" data-sec="slots" style="display:none"><h3>🗓️ Slot management</h3>'
-    +'<p class="sub">Showing next 7 days per gym. Block any time you are away or busy.</p>'
+    +'<p class="sub">Next 7 days per gym — everything on one screen. Book = open booking page, Block = make unavailable.</p>'
     +'<button class="btn" id="genSlotsBtn" onclick="generateSlots()">Generate next 14 days</button>'
     +'<div class="err" id="genSlotsErr"></div>'
     +(['MP Fit Brighouse','Aden Fitwell'].map(function(gym){
         var gs=slots.filter(function(x){return x.gym===gym}).slice(0,35);
-        return '<h4 style="margin:22px 0 8px">🏋️ '+esc(gym)+' ('+gs.length+' slots)</h4>'
-          +(gs.length?'<div class="tablewrap"><table><thead><tr><th>Date</th><th>Time</th><th>Type</th><th>Status</th><th></th></tr></thead><tbody>'
-            +gs.map(function(s){
-                var st=s.is_blocked?'Blocked':s.is_booked?'Booked':'Open';
-                return '<tr><td>'+esc(fmtDate(s.starts_at))+'</td><td>'+esc(fmtTime(s.starts_at))+'</td><td>'+esc(s.session_type||'')+'</td><td>'+badge(st)+'</td>'
-                  +'<td><button class="btn small '+(s.is_blocked?'':'dark')+'" onclick="toggleSlotBlock(\''+esc(s.id)+'\','+(s.is_blocked?'false':'true')+')">'+(s.is_blocked?'Unblock':'Block')+'</button></td></tr>';
-              }).join('')
-            +'</tbody></table></div>'
+        var days=[]; gs.forEach(function(x){var d=fmtDate(x.starts_at); if(days.indexOf(d)<0)days.push(d)});
+        return '<h4 style="margin:20px 0 8px">🏋️ '+esc(gym)+'</h4>'
+          +(gs.length?'<div class="admingrid">'+days.map(function(d){
+              return '<div class="adminday"><h5>'+esc(d)+'</h5>'
+                +gs.filter(function(x){return fmtDate(x.starts_at)===d}).map(function(x){
+                    var st=x.is_blocked?'Blocked':x.is_booked?'Booked':'Open';
+                    var col=st==='Open'?'#3ddc84':st==='Booked'?'#ffb020':'#ff5c5c';
+                    return '<div class="adminslot"><b>'+esc(fmtTime(x.starts_at))+'</b><br><span style="color:'+col+'">'+st+'</span>'
+                      +(st==='Booked'?'':'<br><button onclick="openBooking()">Book</button><button class="dark" onclick="toggleSlotBlock(\''+esc(x.id)+'\','+(x.is_blocked?'false':'true')+')">'+(x.is_blocked?'Unblock':'Block')+'</button>')
+                      +'</div>';
+                  }).join('')
+                +'</div>';
+            }).join('')+'</div>'
           :'<p class="sub">No slots for this gym yet.</p>');
       }).join(''))
     +'</div>';
