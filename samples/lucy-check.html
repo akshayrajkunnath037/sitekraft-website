@@ -284,6 +284,11 @@ StdXEs8vLysXP41kx65dW0UsMErJDMMSR54YZq4l1HLGrqeo6elEI2CcuYTZlqh1CXy0EYPXk1OkoyTn
  <p class="sub">Your name, email, mobile and quiz answers are used only to manage your account, bookings and appointment texts/emails. Your details are never sold. You can ask Lucy to delete your account and data at any time.</p>
  <button class="btn" onclick="closeModal('privacy')">Close</button></div></div>
 
+<div class="modal" id="modal-manual"><div class="mbox"><h3>Book for who?</h3>
+<p class="sub">Start typing a name — matching members show with member number. Tap a member to book, or book as Guest.</p>
+<input id="manualSearch" placeholder="Type name, e.g. aks" oninput="manualSuggest()" style="width:100%">
+<div id="manualResults" style="margin-top:10px;max-height:320px;overflow:auto"></div>
+<button class="btn dark" onclick="closeModal('manual')">Cancel</button></div></div>
 <div class="modal" id="modal-book"><div class="mbox"><h3>Request this session?</h3><div id="bookConfirmBody"></div><div class="err" id="bookErr"></div>
  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
   <button class="btn" id="confirmBookBtn" data-backend onclick="confirmBooking()">Send request to Lucy →</button>
@@ -1059,7 +1064,7 @@ async function renderAdmin(){
                     var bk=bookings.filter(function(b){return b.slot_id===x.id&&(b.status==='pending'||b.status==='approved'||b.status==='confirmed')})[0];
                     var who=bk&&adminProfilesById[bk.client_id]?adminProfilesById[bk.client_id]:null;
                     return '<div class="adminslot"><b>'+esc(fmtTime(x.starts_at))+'</b><br><span style="color:'+col+'">'+st+'</span>'
-                      +(who?'<br><b>'+esc(fmtMemberNo(who.member_number)+' '+(who.name||who.email||''))+'</b>':'')
+                      +(who?'<br><b>'+esc(fmtMemberNo(who.member_number)+' '+(who.name||who.email||''))+'</b>':(bk&&bk.guest_name?'<br><b>'+esc(bk.guest_name)+'</b>':''))
                       +(st==='Booked'?(bk?'<br><button class="dark" onclick="cancelBookingAdmin(\''+esc(bk.id)+'\')">Cancel booking</button>':''):'<br><button onclick="manualBook(\''+esc(x.id)+'\')">Book</button><button class="dark" onclick="toggleSlotBlock(\''+esc(x.id)+'\','+(x.is_blocked?'false':'true')+')">'+(x.is_blocked?'Unblock':'Block')+'</button>')
                       +'</div>';
                   }).join('')
@@ -1137,19 +1142,45 @@ async function toggleMember(id,val){
   if(res.error){toast('Failed: '+res.error.message);return}
   toast(val?'Marked as member':'Member removed'); renderAdmin();
 }
-async function manualBook(slotId){
+var manualSlotId=null;
+function manualBook(slotId){
+  manualSlotId=slotId;
+  el('manualSearch').value='';
+  manualSuggest();
+  openModal('manual');
+  setTimeout(function(){el('manualSearch').focus()},50);
+}
+function manualSuggest(){
+  var q=el('manualSearch').value.trim().toLowerCase();
   var list=Object.values(adminProfilesById).filter(function(p){return p.role!=='admin'});
-  var txt=list.map(function(p){return fmtMemberNo(p.member_number)+' '+(p.name||p.email)}).join('\n');
-  var ans=prompt('Book this slot for which member? Type member number (e.g. 0001) or name:\n\n'+txt);
-  if(!ans)return;
-  ans=ans.trim().toLowerCase().replace('#','');
-  var client=list.filter(function(p){return String(p.member_number||'').padStart(4,'0')===ans.padStart(4,'0')||String(p.name||'').toLowerCase().indexOf(ans)>=0||String(p.email||'').toLowerCase()===ans})[0];
-  if(!client){toast('Member not found');return}
-  var slot=adminSlotsById[slotId];
-  var price=slot&&slot.gym==='Aden Fitwell'?50:45;
-  var res=await sb.from('bookings').insert({client_id:client.id,slot_id:slotId,status:'confirmed',price:price,decided_at:new Date().toISOString(),decided_by:currentUser.id});
+  var hits=q?list.filter(function(p){
+    return String(p.name||'').toLowerCase().indexOf(q)>=0
+      ||String(p.email||'').toLowerCase().indexOf(q)>=0
+      ||String(p.member_number||'').padStart(4,'0').indexOf(q.replace('#',''))>=0;
+  }):list;
+  var h=hits.length?hits.map(function(p){
+    return '<button class="btn dark" style="display:block;width:100%;text-align:left;margin:6px 0" onclick="manualBookMember(\''+p.id+'\')">'+esc(fmtMemberNo(p.member_number)+' '+(p.name||p.email))+'<br><small>'+esc(p.email||'')+' · '+esc(p.sessions_remaining||0)+' sessions left</small></button>';
+  }).join(''):'<p class="sub">No member found with that name.</p>';
+  if(q)h+='<button class="btn" style="display:block;width:100%;margin:10px 0" onclick="manualBookGuest()">Book as Guest-'+esc(el('manualSearch').value.trim())+'</button>';
+  el('manualResults').innerHTML=h;
+}
+async function manualInsert(payload,label){
+  var slot=adminSlotsById[manualSlotId];
+  payload.slot_id=manualSlotId;payload.status='confirmed';
+  payload.price=slot&&slot.gym==='Aden Fitwell'?50:45;
+  payload.decided_at=new Date().toISOString();payload.decided_by=currentUser.id;
+  var res=await sb.from('bookings').insert(payload);
   if(res.error){toast('Book failed: '+res.error.message);return}
-  toast('Booked for '+(client.name||client.email)); renderAdmin();
+  closeModal('manual');toast('Booked for '+label);renderAdmin();
+}
+function manualBookMember(id){
+  var p=adminProfilesById[id];
+  manualInsert({client_id:id},fmtMemberNo(p.member_number)+' '+(p.name||p.email));
+}
+function manualBookGuest(){
+  var name=el('manualSearch').value.trim();
+  if(!name)return;
+  manualInsert({client_id:null,guest_name:'Guest-'+name},'Guest-'+name);
 }
 async function cancelBookingAdmin(id){
   if(!confirm('Cancel this booking? The slot will become Open again for others to book.'))return;
