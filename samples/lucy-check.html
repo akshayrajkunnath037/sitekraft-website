@@ -370,6 +370,7 @@ function fmtTime(iso){
   if(!iso)return '';
   return new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso));
 }
+function fmtMemberNo(n){return n?('#'+String(n).padStart(4,'0')):''}
 function fmtJoined(iso){
   if(!iso)return '';
   return new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',day:'numeric',month:'short',year:'numeric'}).format(new Date(iso));
@@ -868,7 +869,7 @@ async function renderAccount(){
   if(errors.length)h+='<div class="panel"><p class="err">Some details could not load — '+esc(errors.join(' · '))+'</p><button class="btn small" onclick="renderAccount()">Try again</button></div>';
   h+='<div class="panel"><div class="row"><div><h3 style="margin:0">'+esc(p.name||currentUser.email)+'</h3><span class="note">'+esc(p.email||currentUser.email)+(p.mobile?' · '+esc(p.mobile):'')+'</span><br>'
     +(p.is_member?'<span class="badge b-conf">⭐ Member — priority booking</span>':'<span class="badge b-pend">Non-member — books 1 week ahead</span>')
-    +'</div><div style="text-align:center"><div class="stat">'+esc(p.sessions_remaining==null?0:p.sessions_remaining)+'</div><span class="note">sessions remaining</span></div></div>'
+    +'</div><div style="text-align:center"><div class="stat">'+esc(p.sessions_remaining==null?0:p.sessions_remaining)+'</div><span class="note">sessions remaining</span>'+(p.member_number?'<br><span class="note">Member '+esc(fmtMemberNo(p.member_number))+'</span>':'')+'</div></div>'
     +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn" onclick="openBooking()">Book a session</button><button class="btn ghost" onclick="document.getElementById(\'bundles\').scrollIntoView({behavior:\'smooth\'})">Request sessions</button></div></div>';
   if(p.quiz){
     var rec=null;try{rec=recommend(p.quiz)}catch(e){}
@@ -1055,7 +1056,10 @@ async function renderAdmin(){
                 +gs.filter(function(x){return fmtDate(x.starts_at)===d}).map(function(x){
                     var st=x.is_blocked?'Blocked':x.is_booked?'Booked':'Open';
                     var col=st==='Open'?'#3ddc84':st==='Booked'?'#ffb020':'#ff5c5c';
+                    var bk=bookings.filter(function(b){return b.slot_id===x.id&&(b.status==='pending'||b.status==='approved'||b.status==='confirmed')})[0];
+                    var who=bk&&adminProfilesById[bk.client_id]?adminProfilesById[bk.client_id]:null;
                     return '<div class="adminslot"><b>'+esc(fmtTime(x.starts_at))+'</b><br><span style="color:'+col+'">'+st+'</span>'
+                      +(who?'<br><b>'+esc(fmtMemberNo(who.member_number)+' '+(who.name||who.email||''))+'</b>':'')
                       +(st==='Booked'?'':'<br><button onclick="openBooking()">Book</button><button class="dark" onclick="toggleSlotBlock(\''+esc(x.id)+'\','+(x.is_blocked?'false':'true')+')">'+(x.is_blocked?'Unblock':'Block')+'</button>')
                       +'</div>';
                   }).join('')
@@ -1068,7 +1072,7 @@ async function renderAdmin(){
   h+='<div class="panel adminsec" data-sec="customers" style="display:none"><h3>👥 All customers ('+customers.length+')</h3>'
     +(customers.length?'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Member</th><th>Sessions left</th><th>Delete</th></tr></thead><tbody>'
         +customers.map(function(p){
-            return '<tr><td><b>'+esc(p.name||'—')+'</b></td><td>'+esc(p.email||'')+'</td><td>'+esc(p.mobile||'—')+'</td>'
+            return '<tr><td><b>'+esc(fmtMemberNo(p.member_number)+' '+(p.name||'—'))+'</b></td><td>'+esc(p.email||'')+'</td><td>'+esc(p.mobile||'—')+'</td>'
               +'<td>'+(p.is_member?'<span class="badge b-conf">⭐ Member</span>':'<span class="badge b-pend">Non-member</span>')+'</td>'
               +'<td>'+esc(p.sessions_remaining==null?0:p.sessions_remaining)+'</td>'
               +'<td><button class="btn small dark" onclick="deleteCustomer(\''+esc(p.id)+'\',\''+esc((p.name||'this member').replace(/'/g,''))+'\')">Delete</button></td></tr>';
