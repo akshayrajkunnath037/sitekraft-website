@@ -114,7 +114,7 @@ StdXEs8vLysXP41kx65dW0UsMErJDMMSR54YZq4l1HLGrqeo6elEI2CcuYTZlqh1CXy0EYPXk1OkoyTn
    <div><label>Where?</label><select id="calcGym" onchange="calc()"><option value="0">MP Fit Brighouse</option><option value="5">Aden Fitwell (+£5/session)</option></select></div>
   </div>
   <div id="plan2" style="background:#fff;color:#111;border-radius:24px;padding:28px;font-size:20px;line-height:1.6"></div>
-  <p class="sub" style="margin-top:18px">Pay as you go £45 · Last-minute PT session £40 when available · Monthly memberships £40 per session (2 = £80, 4 = £160, 6 = £240). <b style="color:#fff">Members get booking priority</b> — members can book 14 days ahead, everyone else books remaining slots 1 week before.</p>
+  <p class="sub" style="margin-top:18px">Pay as you go £45 · Last-minute PT session £40 when available · Monthly memberships £40 per session (2 = £80, 4 = £160, 6 = £240). <b style="color:#fff">Priority members get booking priority</b> — Priority members (session balance) book 14 days ahead, everyone else books remaining slots 1 week before.</p>
   <button class="btn" onclick="show('auth');authTab('create')">Become a member</button>
  </section>
 
@@ -142,7 +142,7 @@ StdXEs8vLysXP41kx65dW0UsMErJDMMSR54YZq4l1HLGrqeo6elEI2CcuYTZlqh1CXy0EYPXk1OkoyTn
 <div class="view" id="view-auth"><div class="wrap">
  <button type="button" class="btn dark small" onclick="show('home')">← Back to website</button>
   <h2>Your <span>account</span></h2>
- <p class="sub">Members book first, manage sessions and see every booking in one place.</p>
+ <p class="sub">Priority members (session balance) book 14 days ahead. Manage sessions and see every booking in one place.</p>
  <div class="tabs" id="authTabs">
   <button class="tab on" id="tab-signin" onclick="authTab('signin')">Sign in</button>
   <button class="tab" id="tab-create" onclick="authTab('create')">Create account</button>
@@ -248,7 +248,7 @@ StdXEs8vLysXP41kx65dW0UsMErJDMMSR54YZq4l1HLGrqeo6elEI2CcuYTZlqh1CXy0EYPXk1OkoyTn
  </div>
  <div id="slotsStatus"></div>
  <div class="days" id="days"></div>
- <p class="note" style="margin-top:16px">Members book up to 14 days ahead. Non-members can book any remaining slots within the next 7 days (1 week) — later slots open 7 days before, after members have had first pick.</p>
+ <p class="note" style="margin-top:16px">Priority members (session balance) book up to 14 days ahead. Everyone else can book any remaining slots within the next 7 days (1 week) — later slots open 7 days before, after Priority members have had first pick.</p>
 </div></div>
 
 <!-- MY ACCOUNT -->
@@ -275,7 +275,7 @@ StdXEs8vLysXP41kx65dW0UsMErJDMMSR54YZq4l1HLGrqeo6elEI2CcuYTZlqh1CXy0EYPXk1OkoyTn
 <div class="modal" id="modal-terms"><div class="mbox"><h3>Terms &amp; Conditions</h3>
  <p class="sub"><b style="color:#fff">Bookings.</b> A booking is a request until Lucy approves it. Your slot is held while pending. Once approved, Lucy will message you to arrange payment directly with her; your session is confirmed once Lucy marks it confirmed (or a bundle session is used).</p>
  <p class="sub"><b style="color:#fff">Cancellation.</b> Please give at least 24 hours' notice to cancel or move a session. Sessions cancelled with less than 24 hours' notice may be charged in full / a bundle session deducted.</p>
- <p class="sub"><b style="color:#fff">Membership priority.</b> Members can book up to 14 days ahead. Non-members can book remaining slots within 7 days (1 week) of the session.</p>
+ <p class="sub"><b style="color:#fff">Priority membership.</b> Priority members (session balance) can book up to 14 days ahead. Everyone else can book remaining slots within 7 days (1 week) of the session.</p>
  <p class="sub"><b style="color:#fff">Bundles.</b> Membership sessions are £40 per session (2/4/6 per month). Sessions at Aden Fitwell are +£5. Pay-as-you-go is £45, last-minute sessions £40 when available.</p>
  <p class="sub"><b style="color:#fff">Health.</b> You confirm you are fit to exercise and will tell Lucy about any injury, condition or medication that affects training. Stop and seek medical advice if you feel unwell. Training is at your own risk.</p>
  <p class="sub"><b style="color:#fff">Texts.</b> By booking you agree to confirmation and reminder texts about your appointments.</p>
@@ -366,7 +366,7 @@ function isAdmin(){
   if(String(currentUser.email||'').toLowerCase()===ADMIN_EMAIL)return true;
   return !!(currentProfile&&currentProfile.role==='admin');
 }
-function isMember(){return !!(currentProfile&&currentProfile.is_member)}
+function isPriorityMember(profile){var p=profile||currentProfile;return !!(p&&Number(p.sessions_remaining||0)>0)}
 function profileIncomplete(){
   if(!currentUser)return false;
   if(!currentProfile)return true;
@@ -550,7 +550,7 @@ function calc(){
   var per=n===1?45:40,total=n*(per+extra);
   el('plan2').innerHTML=n===1
     ?'<b>One-off session: £'+total+'</b> — perfect to try Lucy out. Members pay £40/session.'
-    :'<b>'+n+' sessions/month: £'+total+'/month</b> (£'+(per+extra)+' per session) — includes member booking priority, 14 days ahead.';
+    :'<b>'+n+' sessions/month: £'+total+'/month</b> (£'+(per+extra)+' per session) — includes Priority member booking, 14 days ahead while you have session balance.';
 }
 function enquiryAbout(topic){
   show('home');
@@ -771,10 +771,10 @@ async function completeProfile(e){
 function recommend(q){
   var b=+q.budget;
   if(q.where==='Online / at home')return{name:'Online coaching',price:150,why:'You train online, so full online coaching (£150/month) gives you a personalised plan and weekly check-ins anywhere.'};
-  if(b>=240)return{name:'6-session membership',price:240,why:'Your budget covers 6 sessions a month (£40 each) — strong progress, full member priority booking.'};
-  if(b>=160)return{name:'4-session membership',price:160,why:'Matches your budget: one session a week at £40, member priority booking 14 days ahead.'};
-  if(b>=80)return{name:'2-session membership',price:80,why:'Two coached sessions a month (£40 each) plus member priority — great alongside your own training.'};
-  return{name:'Pay as you go',price:45,why:'Start with one-off £45 sessions, no commitment. Upgrade to membership anytime for £40/session and priority booking.'};
+  if(b>=240)return{name:'6-session membership',price:240,why:'Your budget covers 6 sessions a month (£40 each) — strong progress, Priority member booking while you have session balance.'};
+  if(b>=160)return{name:'4-session membership',price:160,why:'Matches your budget: one session a week at £40, Priority member booking 14 days ahead while you have session balance.'};
+  if(b>=80)return{name:'2-session membership',price:80,why:'Two coached sessions a month (£40 each) plus Priority member booking while you have session balance — great alongside your own training.'};
+  return{name:'Pay as you go',price:45,why:'Start with one-off £45 sessions, no commitment. Buy a bundle anytime for £40/session and Priority member booking while you have session balance.'};
 }
 async function finishQuiz(e){
   e.preventDefault();
@@ -829,13 +829,14 @@ async function setNewPassword(e){
 
 // ---------- Booking ----------
 function openBooking(){show('booking')}
-function lockedSlot(){toast('⭐ Members book this first. It opens to everyone 7 days before — or join a bundle for priority.')}
+function lockedSlot(){toast('🔒 Priority members first — opens 7 days before. Buy a bundle to get priority.')}
+function requireSignInToBook(){toast('Sign in or create account to book — or DM Lucy and she can set it up for you');closeModal('book');show('auth');authTab('signin')}
 async function renderSlots(){
   var note=el('priorityNote'),status=el('slotsStatus'),days=el('days');
   if(isAdmin())note.innerHTML='<b>Admin view:</b> you can see and book all slots in the next 14 days.';
-  else if(isMember())note.innerHTML='⭐ <b>Member priority active</b> — you can book any slot in the next 14 days.';
-  else if(currentUser)note.innerHTML='You are signed in as a non-member: you can book remaining slots within the next <b>7 days (1 week)</b>. Members book 14 days ahead — <a href="#" onclick="show(\'account\');return false"><b>join a bundle</b></a> for priority.';
-  else note.innerHTML='👋 Browsing as a guest: slots in the next <b>7 days</b> are open to everyone, later slots are members-first. <a href="#" onclick="show(\'auth\');authTab(\'signin\');return false"><b>Login / create account</b></a> to book.';
+  else if(isPriorityMember())note.innerHTML='⭐ <b>Priority member</b> — with session balance, you can book any slot in the next 14 days.';
+  else if(currentUser)note.innerHTML='You can book remaining slots within the next <b>7 days (1 week)</b>. Priority members (session balance) book 14 days ahead — <a href="#" onclick="show(\'account\');return false"><b>buy a bundle</b></a> to get priority.';
+  else note.innerHTML='👋 You can browse slots, but <b>sign in or create account to book — or DM Lucy and she can set it up for you</b>. <a href="#" onclick="show(\'auth\');authTab(\'signin\');return false"><b>Sign in / create account</b></a> · <a href="https://instagram.com/lucyjcookfitness_" target="_blank" rel="noopener"><b>DM Lucy on Instagram</b></a>. Priority members (session balance) book 14 days ahead; everyone else books within 7 days.';
   if(!BACKEND_READY){
     status.innerHTML='<div class="panel"><p class="sub">'+(CONFIGURED?'Backend could not load — check your connection and refresh the page.':'Backend not connected yet — paste Supabase URL + anon key in CONFIG')+'</p></div>';
     days.innerHTML='';return;
@@ -870,7 +871,7 @@ async function renderSlots(){
   });
   var todayKey=londonDateKey(now.toISOString());
   var tomorrowKey=londonDateKey(new Date(now.getTime()+24*60*60*1000).toISOString());
-  var memberOrAdmin=isMember()||isAdmin();
+  var priorityOrAdmin=isPriorityMember()||isAdmin();
   var html='';
   order.forEach(function(key){
     var first=groups[key][0];
@@ -883,8 +884,8 @@ async function renderSlots(){
         html+='<button class="slot booked" disabled>'+esc(time)+' · Unavailable<small>'+esc(type)+'</small></button>';
       }else if(s.is_booked){
         html+='<button class="slot booked" disabled>'+esc(time)+' · Booked<small>'+esc(type)+'</small></button>';
-      }else if(!memberOrAdmin&&(new Date(s.starts_at).getTime()-now.getTime()>7*24*60*60*1000)){
-        html+='<button class="slot locked" onclick="lockedSlot()">🔒 '+esc(time)+'<br>Members priority — opens 7 days before<small>'+esc(type)+'</small></button>';
+      }else if(!priorityOrAdmin&&(new Date(s.starts_at).getTime()-now.getTime()>7*24*60*60*1000)){
+        html+='<button class="slot locked" onclick="lockedSlot()">🔒 '+esc(time)+'<br>Priority members first — opens 7 days before. Buy a bundle to get priority.<small>'+esc(type)+'</small></button>';
       }else{
         html+='<button class="slot" onclick="pickSlot(\''+esc(s.id)+'\')">'+esc(time)+' · '+esc(slotBookLabel(s))+'<small>'+esc(type)+'</small></button>';
       }
@@ -895,7 +896,7 @@ async function renderSlots(){
 }
 function pickSlot(id){
   var slot=slotsById[id];if(!slot)return;
-  if(!currentUser){toast('Login or create an account to book — it takes a minute');show('auth');authTab('signin');return}
+  if(!currentUser){requireSignInToBook();return}
   if(profileIncomplete()){toast('Finish your account first so Lucy can text your booking updates.');showCompletion();return}
   chosenSlot=slot;
   var price=priceForSlot(slot);
@@ -921,7 +922,8 @@ function pickSlot(id){
 async function confirmBooking(){
   var err=el('bookErr');err.textContent='';
   if(!backendGuard(err))return;
-  if(!currentUser||!chosenSlot){err.textContent='Pick a slot first.';return}
+  if(!currentUser){requireSignInToBook();return}
+  if(!chosenSlot){err.textContent='Pick a slot first.';return}
   var btn=el('confirmBookBtn');setBusy(btn,true,'Sending request…');
   var useSession=mySessionBalance()>0;
   var res=await sb.from('bookings').insert({
@@ -949,7 +951,7 @@ async function confirmBooking(){
 
 // ---------- My Account ----------
 function bundleCard(name,price,n){
-  return '<div class="card"><h3>'+esc(name)+'</h3><div class="price">£'+price+'</div><p>'+n+' session'+(n>1?'s':'')+(name.indexOf('membership')>0?' · member priority':'')+'</p><button class="btn small" onclick="requestBundle(\''+esc(name)+'\','+price+','+n+')">Request bundle — £'+price+'</button></div>';
+  return '<div class="card"><h3>'+esc(name)+'</h3><div class="price">£'+price+'</div><p>'+n+' session'+(n>1?'s':'')+(name.indexOf('membership')>0?' · Priority member while session balance lasts':'')+'</p><button class="btn small" onclick="requestBundle(\''+esc(name)+'\','+price+','+n+')">Request bundle — £'+price+'</button></div>';
 }
 function accountBookingRow(b){
   var slot=b.slots||{};
@@ -995,7 +997,7 @@ async function renderAccount(){
   var h='';
   if(errors.length)h+='<div class="panel"><p class="err">Some details could not load — '+esc(errors.join(' · '))+'</p><button class="btn small" onclick="renderAccount()">Try again</button></div>';
   h+='<div class="panel"><div class="row"><div><h3 style="margin:0">'+esc(p.name||currentUser.email)+'</h3><span class="note">'+esc(p.email||currentUser.email)+(p.mobile?' · '+esc(p.mobile):'')+'</span><br>'
-    +(p.is_member?'<span class="badge b-conf">⭐ Member — priority booking</span>':'<span class="badge b-pend">Non-member — books 1 week ahead</span>')
+    +(isPriorityMember(p)?'<span class="badge b-conf">⭐ Priority member — books 14 days ahead</span>':'<span class="badge b-pend">Non-member — books 1 week ahead</span>')
     +'</div><div style="text-align:center"><div class="stat">'+esc(p.sessions_remaining==null?0:p.sessions_remaining)+'</div><span class="note">sessions remaining</span>'+(p.member_number?'<br><span class="note">Member '+esc(fmtMemberNo(p.member_number))+'</span>':'')+'</div></div>'
     +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn" onclick="openBooking()">Book a session</button><button class="btn ghost" onclick="document.getElementById(\'bundles\').scrollIntoView({behavior:\'smooth\'})">Request sessions</button></div></div>';
   if(p.quiz){
@@ -1018,7 +1020,7 @@ async function renderAccount(){
     +(upcoming.length?upcoming.map(accountBookingRow).join(''):'<p class="sub">No upcoming bookings yet.</p>')
     +(past.length?'<h4 style="color:#999">Past / declined / cancelled</h4>'+past.map(accountBookingRow).join(''):'')
     +'</div>';
-  h+='<div class="panel" id="bundles"><h3>Sessions &amp; bundles</h3><p class="sub">Memberships = £40/session + priority booking 14 days ahead. Request a bundle and Lucy will arrange payment with you directly — sessions are added once she confirms — then you can book/block that many sessions (2, 4 or 6) from your bundle, 1 session deducted per confirmed booking.</p><div class="grid">'
+  h+='<div class="panel" id="bundles"><h3>Sessions &amp; bundles</h3><p class="sub">Memberships = £40/session + Priority member booking 14 days ahead while you have session balance. Request a bundle and Lucy will arrange payment with you directly — sessions are added once she confirms — then you can book/block that many sessions (2, 4 or 6) from your bundle, 1 session deducted per confirmed booking.</p><div class="grid">'
     +bundleCard('2-session membership',80,2)+bundleCard('4-session membership',160,4)+bundleCard('6-session membership',240,6)
     +bundleCard('Pay as you go session',45,1)+bundleCard('Last-minute session',40,1)
     +'</div><p class="note">Online coaching £150/month and personalised plan £50 + £30/month — <a href="#" onclick="enquiryAbout(\'Online coaching\');return false"><b>enquire here</b></a>.</p></div>';
@@ -1149,7 +1151,7 @@ async function renderAdmin(){
   var customers=profiles.filter(function(p){return p.role!=='admin'&&String(p.email||'').toLowerCase()!==ADMIN_EMAIL})
     .concat(manualCustomers)
     .sort(function(a,b){return (a.member_number||999999)-(b.member_number||999999)});
-  var members=customers.filter(function(p){return p.is_member}).length;
+  var members=customers.filter(function(p){return isPriorityMember(p)}).length;
   var pendingCount=bookings.filter(function(b){return b.status==='pending'}).length;
   var in7=now.getTime()+7*24*60*60*1000;
   var confirmed7=bookings.filter(function(b){
@@ -1163,7 +1165,7 @@ async function renderAdmin(){
   if(errors.length)h+='<div class="panel"><p class="err">Some admin details could not load — '+esc(errors.join(' · '))+'</p><button class="btn small" onclick="renderAdmin()">Try again</button></div>';
   h+='<div class="stats">'
     +'<div class="statcard"><div class="stat">'+customers.length+'</div><span class="note">Total customers</span></div>'
-    +'<div class="statcard"><div class="stat">'+members+'</div><span class="note">Members</span></div>'
+    +'<div class="statcard"><div class="stat">'+members+'</div><span class="note">Priority members</span></div>'
     +'<div class="statcard"><div class="stat">'+pendingCount+'</div><span class="note">Pending bookings</span></div>'
     +'<div class="statcard"><div class="stat">'+confirmed7+'</div><span class="note">Confirmed next 7 days</span></div>'
     +'</div>';
@@ -1237,11 +1239,12 @@ async function renderAdmin(){
     +'</div>';
 
   h+='<div class="panel adminsec" data-sec="customers" style="display:none"><h3>👥 All customers ('+customers.length+')</h3>'
+    +'<p class="note" style="margin:0 0 10px">⭐ Priority member = session balance &gt; 0 (books 14 days ahead). Priority comes from balance, not the Member toggle.</p>'
     +'<button class="btn small" style="margin-bottom:12px" onclick="openAddCustomer()">+ Add customer</button>'
     +(customers.length?'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Member</th><th>Sessions left</th><th>Contact</th><th>Notes</th><th>Delete</th></tr></thead><tbody>'
         +customers.map(function(p){
             return '<tr><td><b>'+esc(fmtMemberNo(p.member_number)+' '+(p.name||'—'))+'</b>'+(p.notes?'<br><small class="note" title="'+esc(p.notes)+'">📝 '+esc(p.notes.length>60?p.notes.slice(0,60)+'…':p.notes)+'</small>':'')+'</td><td>'+esc(p.email||'')+'</td><td>'+esc(p.mobile||'—')+'</td>'
-              +'<td><button class="btn small '+(p.is_member?'':'dark')+'" onclick="toggleMember(\''+esc(p.id)+'\','+(p.is_member?'false':'true')+')">'+(p.is_member?'⭐ Member':'Non-member')+'</button></td>'
+              +'<td><button class="btn small '+(p.is_member?'':'dark')+'" onclick="toggleMember(\''+esc(p.id)+'\','+(p.is_member?'false':'true')+')">'+(p.is_member?'Member':'Non-member')+'</button>'+(isPriorityMember(p)?'<br><span class="badge b-conf">⭐ Priority member</span>':'')+'</td>'
               +'<td><button class="btn small dark" onclick="adjustSessions(\''+esc(p.id)+'\',-1)">−</button> '+esc(p.sessions_remaining==null?0:p.sessions_remaining)+' <button class="btn small" onclick="adjustSessions(\''+esc(p.id)+'\',1)">+</button></td>'
               +'<td>'+contactButtons(p,contactMsg(p))+'</td>'
               +'<td><button class="btn small '+(p.notes?'':'dark')+'" onclick="openNotes(\''+esc(p.id)+'\')">Notes'+(p.notes?' •':'')+'</button></td>'
