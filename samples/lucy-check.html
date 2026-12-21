@@ -335,6 +335,7 @@ const BACKEND_READY=CONFIGURED&&!!sb;
 
 let currentUser=null;
 let currentProfile=null;
+let myHeldSessions=0;
 let slotsById={};
 let chosenSlot=null;
 let pendingSignupEmail='';
@@ -499,8 +500,22 @@ function priceForSlot(slot){
   if(slot.gym==='Aden Fitwell')price+=5;
   return price;
 }
-function mySessionBalance(){
+function myRawSessionBalance(){
   return (currentProfile&&+currentProfile.sessions_remaining>0)?+currentProfile.sessions_remaining:0;
+}
+function mySessionBalance(){
+  // Available = balance minus sessions held by pending/approved session
+  // bookings (not yet deducted), so a held session is never promised twice.
+  return Math.max(0,myRawSessionBalance()-(myHeldSessions||0));
+}
+async function refreshHeldSessions(){
+  myHeldSessions=0;
+  if(!sb||!currentUser)return 0;
+  var res=await sb.from('bookings').select('id')
+    .eq('client_id',currentUser.id).eq('uses_session',true)
+    .in('status',['pending','approved']);
+  if(!res.error&&res.data)myHeldSessions=res.data.length;
+  return myHeldSessions;
 }
 function slotBookLabel(slot){
   var bal=mySessionBalance();
@@ -843,6 +858,7 @@ async function renderSlots(){
     days.innerHTML='';return;
   }
   status.innerHTML='<p class="sub">Loading slots…</p>';days.innerHTML='';
+  await refreshHeldSessions();
   var now=new Date();
   var until=new Date(now.getTime()+14*24*60*60*1000);
   var gym=el('bookGym').value;
@@ -912,7 +928,9 @@ function pickSlot(id){
     how='<p class="sub">How it works: <b style="color:#fff">1.</b> You send the request — slot held for you. <b style="color:#fff">2.</b> Lucy approves. <b style="color:#fff">3.</b> Lucy marks it confirmed and 1 session comes off your balance'+(adenFee?' (you pay her the £5 Aden fee)':'')+'. <b style="color:#fff">4.</b> You get a text confirmation and a 24h reminder.</p>';
   }else{
     var aden=adenFee?'<br><span class="note">Includes +£5 Aden Fitwell session fee.</span>':'';
-    priceLine='<br>Price: <b style="color:#fff">£'+price+'</b>'+aden;
+    var heldNote=(myRawSessionBalance()>0&&myHeldSessions>0)
+      ?'<br><span class="note">🎟️ Your session balance is held by a pending booking — this booking is £'+price+', or wait for Lucy to confirm/cancel the pending one.</span>':'';
+    priceLine='<br>Price: <b style="color:#fff">£'+price+'</b>'+aden+heldNote;
     how='<p class="sub">How it works: <b style="color:#fff">1.</b> You send the request — slot held for you. <b style="color:#fff">2.</b> Lucy approves. <b style="color:#fff">3.</b> Lucy will message you to arrange payment directly with her. <b style="color:#fff">4.</b> Once Lucy marks it confirmed, you get a text confirmation and a 24h reminder.</p>';
   }
   el('bookConfirmBody').innerHTML='<p class="sub"><b style="color:#fff">'+esc(slot.session_type||'1-to-1 PT session')+'</b><br>'
@@ -926,6 +944,7 @@ async function confirmBooking(){
   if(!currentUser){requireSignInToBook();return}
   if(!chosenSlot){err.textContent='Pick a slot first.';return}
   var btn=el('confirmBookBtn');setBusy(btn,true,'Sending request…');
+  await refreshHeldSessions();
   var useSession=mySessionBalance()>0;
   var res=await sb.from('bookings').insert({
     client_id:currentUser.id,
@@ -992,6 +1011,7 @@ async function renderAccount(){
   if(rRes.error)errors.push('bundle requests: '+rRes.error.message);
   if(sRes.error)errors.push('texts: '+sRes.error.message);
   var bookings=bRes.data||[];
+  myHeldSessions=bookings.filter(function(b){return b.uses_session&&(b.status==='pending'||b.status==='approved')}).length;
   myBundleRequests=rRes.data||[];
   var texts=sRes.data||[];
   var p=currentProfile||{};
@@ -999,7 +1019,9 @@ async function renderAccount(){
   if(errors.length)h+='<div class="panel"><p class="err">Some details could not load — '+esc(errors.join(' · '))+'</p><button class="btn small" onclick="renderAccount()">Try again</button></div>';
   h+='<div class="panel"><div class="row"><div><h3 style="margin:0">'+esc(p.name||currentUser.email)+'</h3><span class="note">'+esc(p.email||currentUser.email)+(p.mobile?' · '+esc(p.mobile):'')+'</span><br>'
     +(isPriorityMember(p)?'<span class="badge b-conf">⭐ Priority member — books 14 days ahead</span>':'<span class="badge b-pend">Non-member — books 1 week ahead</span>')
-    +'</div><div style="text-align:center"><div class="stat">'+esc(p.sessions_remaining==null?0:p.sessions_remaining)+'</div><span class="note">sessions remaining</span>'+(p.member_number?'<br><span class="note">Member '+esc(fmtMemberNo(p.member_number))+'</span>':'')+'</div></div>'
+    +'</div><div style="text-align:center"><div class="stat">'+esc(p.sessions_remaining==null?0:p.sessions_remaining)+'</div><span class="note">sessions remaining</span>'
+    +(myHeldSessions>0?'<br><span class="note">🎟️ '+esc(myHeldSessions)+' held by pending booking'+(myHeldSessions>1?'s':'')+', '+esc(mySessionBalance())+' available</span>':'')
+    +(p.member_number?'<br><span class="note">Member '+esc(fmtMemberNo(p.member_number))+'</span>':'')+'</div></div>'
     +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn" onclick="openBooking()">Book a session</button><button class="btn ghost" onclick="document.getElementById(\'bundles\').scrollIntoView({behavior:\'smooth\'})">Request sessions</button></div></div>';
   if(p.quiz){
     var rec=null;try{rec=recommend(p.quiz)}catch(e){}
