@@ -429,6 +429,9 @@ function contactMsg(p){
 function bookingContactMsg(p,b){
   var slot=(b&&b.slots)||{};
   var when=slot.starts_at?fmtDate(slot.starts_at)+' at '+fmtTime(slot.starts_at):'your session';
+  if(b&&b.uses_session){
+    return 'Hi '+firstName(p&&p.name)+", it's Lucy J Cook Fitness. Your session on "+when+(slot.gym?' at '+slot.gym:'')+' is approved — using 1 session from your balance'+(+b.price>0?', plus £'+b.price+' Aden gym fee to pay please':' — no payment needed')+', then I will mark it confirmed. Thank you!';
+  }
   return 'Hi '+firstName(p&&p.name)+", it's Lucy J Cook Fitness. Your session on "+when+(slot.gym?' at '+slot.gym:'')+' is approved — £'+(b&&b.price!=null?b.price:'')+' to pay please, then I will mark it confirmed. Thank you!';
 }
 function contactButtons(profile,msg){
@@ -458,7 +461,8 @@ function openContactModal(customerId,bookingId){
     var detail='<p class="sub"><b>'+esc(who)+'</b>'
       +(slot.starts_at?'<br>'+esc(fmtDate(slot.starts_at))+' · '+esc(fmtTime(slot.starts_at)):'')
       +(slot.gym?'<br>'+esc(slot.gym):'')
-      +'<br>£'+esc(b.price)+' — ask for payment to confirm</p>';
+      +(b.uses_session?'<br>🎟️ Session balance'+(p?' ('+esc(p.sessions_remaining||0)+' left)':'')+(+b.price>0?' + £'+esc(b.price)+' Aden fee — ask for £'+esc(b.price)+' to confirm':' — no payment needed')
+        :'<br>£'+esc(b.price)+' — ask for payment to confirm')+'</p>';
     body.innerHTML=detail+(p?contactButtons(p,bookingContactMsg(p,b))
       :'<p class="sub">No contact details for this guest booking.</p>');
   }else if(p){
@@ -493,6 +497,18 @@ function priceForSlot(slot){
   else price=45; // single session booking
   if(slot.gym==='Aden Fitwell')price+=5;
   return price;
+}
+function mySessionBalance(){
+  return (currentProfile&&+currentProfile.sessions_remaining>0)?+currentProfile.sessions_remaining:0;
+}
+function slotBookLabel(slot){
+  var bal=mySessionBalance();
+  if(bal>0)return slot.gym==='Aden Fitwell'?'Book · 1 session + £5':'Book · 1 session ('+bal+' left)';
+  return 'Book · £'+priceForSlot(slot);
+}
+function bookingPriceLabel(b){
+  if(b&&b.uses_session)return '1 session'+(+b.price>0?' + £'+b.price:'');
+  return '£'+(b?b.price:'');
 }
 
 function renderNav(){
@@ -870,7 +886,7 @@ async function renderSlots(){
       }else if(!memberOrAdmin&&(new Date(s.starts_at).getTime()-now.getTime()>7*24*60*60*1000)){
         html+='<button class="slot locked" onclick="lockedSlot()">🔒 '+esc(time)+'<br>Members priority — opens 7 days before<small>'+esc(type)+'</small></button>';
       }else{
-        html+='<button class="slot" onclick="pickSlot(\''+esc(s.id)+'\')">'+esc(time)+' · Book · £'+priceForSlot(s)+'<small>'+esc(type)+'</small></button>';
+        html+='<button class="slot" onclick="pickSlot(\''+esc(s.id)+'\')">'+esc(time)+' · '+esc(slotBookLabel(s))+'<small>'+esc(type)+'</small></button>';
       }
     });
     html+='</div>';
@@ -883,13 +899,23 @@ function pickSlot(id){
   if(profileIncomplete()){toast('Finish your account first so Lucy can text your booking updates.');showCompletion();return}
   chosenSlot=slot;
   var price=priceForSlot(slot);
+  var bal=mySessionBalance();
+  var useSession=bal>0;
+  var adenFee=slot.gym==='Aden Fitwell'?5:0;
   el('bookErr').textContent='';
-  var aden=slot.gym==='Aden Fitwell'?'<br><span class="note">Includes +£5 Aden Fitwell session fee.</span>':'';
-  var sessions=(currentProfile&&currentProfile.sessions_remaining>0)?' (or use 1 of your '+esc(currentProfile.sessions_remaining)+' bundle sessions — Lucy will sort this with you)':'';
+  var priceLine,how;
+  if(useSession){
+    priceLine='<br><b style="color:#fff">🎟️ Using 1 of your '+bal+' sessions — balance after Lucy confirms: '+(bal-1)+'.</b>'
+      +(adenFee?'<br><span class="note">Plus £5 Aden Fitwell gym fee to pay Lucy.</span>':'<br><span class="note">No payment needed.</span>');
+    how='<p class="sub">How it works: <b style="color:#fff">1.</b> You send the request — slot held for you. <b style="color:#fff">2.</b> Lucy approves. <b style="color:#fff">3.</b> Lucy marks it confirmed and 1 session comes off your balance'+(adenFee?' (you pay her the £5 Aden fee)':'')+'. <b style="color:#fff">4.</b> You get a text confirmation and a 24h reminder.</p>';
+  }else{
+    var aden=adenFee?'<br><span class="note">Includes +£5 Aden Fitwell session fee.</span>':'';
+    priceLine='<br>Price: <b style="color:#fff">£'+price+'</b>'+aden;
+    how='<p class="sub">How it works: <b style="color:#fff">1.</b> You send the request — slot held for you. <b style="color:#fff">2.</b> Lucy approves. <b style="color:#fff">3.</b> Lucy will message you to arrange payment directly with her. <b style="color:#fff">4.</b> Once Lucy marks it confirmed, you get a text confirmation and a 24h reminder.</p>';
+  }
   el('bookConfirmBody').innerHTML='<p class="sub"><b style="color:#fff">'+esc(slot.session_type||'1-to-1 PT session')+'</b><br>'
     +esc(fmtDateLong(slot.starts_at))+' at '+esc(fmtTime(slot.starts_at))+'<br>'+esc(slot.gym)
-    +'<br>Price: <b style="color:#fff">£'+price+'</b>'+sessions+aden+'</p>'
-    +'<p class="sub">How it works: <b style="color:#fff">1.</b> You send the request — slot held for you. <b style="color:#fff">2.</b> Lucy approves. <b style="color:#fff">3.</b> Lucy will message you to arrange payment directly with her. <b style="color:#fff">4.</b> Once Lucy marks it confirmed, you get a text confirmation and a 24h reminder.</p>';
+    +priceLine+'</p>'+how;
   openModal('book');
 }
 async function confirmBooking(){
@@ -897,11 +923,13 @@ async function confirmBooking(){
   if(!backendGuard(err))return;
   if(!currentUser||!chosenSlot){err.textContent='Pick a slot first.';return}
   var btn=el('confirmBookBtn');setBusy(btn,true,'Sending request…');
+  var useSession=mySessionBalance()>0;
   var res=await sb.from('bookings').insert({
     client_id:currentUser.id,
     slot_id:chosenSlot.id,
     status:'pending',
-    price:priceForSlot(chosenSlot)
+    uses_session:useSession,
+    price:useSession?(chosenSlot.gym==='Aden Fitwell'?5:0):priceForSlot(chosenSlot)
   });
   setBusy(btn,false);
   if(res.error){
@@ -927,8 +955,8 @@ function accountBookingRow(b){
   var slot=b.slots||{};
   var when=slot.starts_at?fmtDate(slot.starts_at)+' · '+fmtTime(slot.starts_at):'Date to be confirmed';
   var h='<div class="row"><div><b>'+esc(when)+'</b> — '+esc(slot.session_type||'1-to-1 PT session')
-    +'<br><span class="note">'+esc(slot.gym||'')+' · £'+esc(b.price)+'</span></div><div>'+badge(b.status);
-  if(b.status==='approved')h+='<br><span class="note">Lucy will message you to arrange payment.</span>';
+    +'<br><span class="note">'+esc(slot.gym||'')+' · '+esc(bookingPriceLabel(b))+'</span></div><div>'+badge(b.status);
+  if(b.status==='approved')h+='<br><span class="note">'+(b.uses_session?(+b.price>0?'Lucy will message you about the £'+esc(b.price)+' Aden fee.':'Using 1 session from your balance — no payment needed.'):'Lucy will message you to arrange payment.')+'</span>';
   if(b.status==='pending'||b.status==='approved'){
     h+=' <button class="btn small dark" onclick="cancelBooking(\''+esc(b.id)+'\')">Cancel</button>';
   }
@@ -1282,7 +1310,7 @@ function adminBookingRow(b){
   var slot=b.slots||{};
   var when=slot.starts_at?fmtDate(slot.starts_at)+' · '+fmtTime(slot.starts_at):'Date to be confirmed';
   var h='<div class="row"><div><b>'+esc(when)+'</b> — '+esc(slot.session_type||'1-to-1 PT session')
-    +'<br><span class="note">'+esc(slot.gym||'')+' · £'+esc(b.price)+'</span>'
+    +'<br><span class="note">'+esc(slot.gym||'')+' · '+(b.uses_session?'🎟️ Session balance ('+esc(c.sessions_remaining||0)+' left)'+(+b.price>0?' + £'+esc(b.price)+' Aden fee':''):'£'+esc(b.price))+'</span>'
     +'<br><span class="note">'+esc(c.name?(fmtMemberNo(c.member_number)+' '+c.name):(b.guest_name||'Customer'))+' · '+esc(c.email||'')+(c.mobile?' · '+esc(c.mobile):' · no mobile on file')+'</span></div><div>'+badge(b.status);
   if(b.status==='pending'){
     h+=' <button class="btn small" onclick="adminBookingAction(\''+esc(b.id)+'\',\'approved\')">Approve</button>'
@@ -1369,7 +1397,8 @@ function manualSuggest(){
 async function manualInsert(payload,label){
   var slot=adminSlotsById[manualSlotId];
   payload.slot_id=manualSlotId;payload.status='confirmed';
-  payload.price=slot&&slot.gym==='Aden Fitwell'?50:45;
+  payload.uses_session=!!payload.uses_session;
+  payload.price=payload.uses_session?(slot&&slot.gym==='Aden Fitwell'?5:0):(slot&&slot.gym==='Aden Fitwell'?50:45);
   payload.decided_at=new Date().toISOString();payload.decided_by=currentUser.id;
   var res=await sb.from('bookings').insert(payload);
   if(res.error){toast('Book failed: '+res.error.message);return}
@@ -1378,22 +1407,27 @@ async function manualInsert(payload,label){
 function manualBookMember(id){
   var p=adminProfilesById[id];
   var label=fmtMemberNo(p.member_number)+' '+(p.name||p.email);
-  if(p.is_manual)manualInsert({client_id:null,manual_customer_id:id,guest_name:label},label);
-  else manualInsert({client_id:id},label);
+  var useSession=+p.sessions_remaining>0;
+  if(p.is_manual)manualInsert({client_id:null,manual_customer_id:id,guest_name:label,uses_session:useSession},label+(useSession?' (1 session)':''));
+  else manualInsert({client_id:id,uses_session:useSession},label+(useSession?' (1 session)':''));
 }
 function manualBookGuest(){
   var name=el('manualSearch').value.trim();
   if(!name)return;
-  manualInsert({client_id:null,guest_name:'Guest-'+name},'Guest-'+name);
+  manualInsert({client_id:null,guest_name:'Guest-'+name,uses_session:false},'Guest-'+name);
 }
 async function cancelBookingAdmin(id){
   if(!confirm('Cancel this booking? The slot will become Open again for others to book.'))return;
   await adminBookingAction(id,'cancelled');
 }
 async function adminBookingAction(id,newStatus){
-  if(newStatus==='confirmed'&&!confirm('Payment received?\n\nTap OK only if Lucy has received payment for this booking.'))return;
   if(!backendGuard(null))return;
   var b=adminBookingsById[id];if(!b){toast('Booking not found — refresh admin.');return}
+  if(newStatus==='confirmed'){
+    var q=b.uses_session?(+b.price>0?'Use 1 session from their balance and £'+b.price+' Aden fee received?\n\nTap OK only if Lucy has received the £'+b.price+'.':'Use 1 session from their balance?')
+      :'Payment received?\n\nTap OK only if Lucy has received payment for this booking.';
+    if(!confirm(q))return;
+  }
   var client=bookingClient(b)||{};
   var slot=b.slots||{};
   var res=await sb.from('bookings').update({
@@ -1405,7 +1439,9 @@ async function adminBookingAction(id,newStatus){
   var name=firstName(client.name||String(b.guest_name||'').replace(/^Guest-/i,''));
   var date=fmtDate(slot.starts_at),time=fmtTime(slot.starts_at),gym=slot.gym||'';
   var message='';
-  if(newStatus==='approved')message='Hi '+name+', Lucy approved your session on '+date+' at '+time+' at '+gym+' — £'+b.price+'. Lucy will message you to arrange payment. Your slot is held for you.';
+  if(newStatus==='approved')message=b.uses_session
+    ?'Hi '+name+', Lucy approved your session on '+date+' at '+time+' at '+gym+' — using 1 session from your balance'+(+b.price>0?', plus £'+b.price+' Aden gym fee. Lucy will message you to arrange that payment.':' — no payment needed.')+' Your slot is held for you.'
+    :'Hi '+name+', Lucy approved your session on '+date+' at '+time+' at '+gym+' — £'+b.price+'. Lucy will message you to arrange payment. Your slot is held for you.';
   if(newStatus==='cancelled')message='Hi '+name+', your session on '+date+' at '+time+' at '+gym+' has been cancelled. Please pick another slot on lucyjcookfitness.co.uk.';
   if(newStatus==='declined')message='Hi '+name+', sorry — Lucy can’t do '+date+' at '+time+' at '+gym+'. Please pick another slot on lucyjcookfitness.co.uk and she’ll sort you out.';
   if(newStatus==='confirmed')message='Hi '+name+', you are booked with Lucy J Cook Fitness on '+date+' at '+time+' at '+gym+'. See you there! Reply to this text if you need to change anything (24h notice please).';
