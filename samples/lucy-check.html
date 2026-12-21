@@ -299,6 +299,7 @@ StdXEs8vLysXP41kx65dW0UsMErJDMMSR54YZq4l1HLGrqeo6elEI2CcuYTZlqh1CXy0EYPXk1OkoyTn
 const SUPABASE_URL='https://tmntbteoiayzjyizohrp.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_Roy97JWWwGj3uiMT4i57OA_Lz7S7Abn';
 const ADMIN_EMAIL='sales@sitekraft.co.uk';
+const GOOGLE_ENABLED=false; // set true only after Google OAuth is configured in Supabase
 // ================================================================
 const CONFIGURED=SUPABASE_URL.indexOf('PASTE_')!==0&&SUPABASE_ANON_KEY.indexOf('PASTE_')!==0;
 let sb=null;
@@ -559,6 +560,7 @@ async function signIn(e){
   routeAfterAuth();
 }
 async function googleSignIn(){
+  if(!GOOGLE_ENABLED){toast('Google sign-in is not set up yet — use email.');return}
   if(!backendGuard(null))return;
   var res=await sb.auth.signInWithOAuth({
     provider:'google',
@@ -1203,6 +1205,7 @@ async function handleAuthEvent(event,session){
   }
 }
 async function init(){
+  if(!GOOGLE_ENABLED){document.querySelectorAll('.google,.or').forEach(function(x){x.style.display='none'})}
   calc();applyBackendState();renderNav();
   if(!sb)return;
   sb.auth.onAuthStateChange(function(event,session){
