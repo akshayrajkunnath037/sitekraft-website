@@ -168,6 +168,7 @@ StdXEs8vLysXP41kx65dW0UsMErJDMMSR54YZq4l1HLGrqeo6elEI2CcuYTZlqh1CXy0EYPXk1OkoyTn
     <div><label>Full name</label><input id="caName" required></div>
     <div><label>Email</label><input id="caEmail" type="email" required></div>
     <div><label>Mobile (for booking texts)</label><input id="caMobile" type="tel" required placeholder="07..."></div>
+    <div><label>Instagram username (optional)</label><input id="caInstagram" placeholder="@username"></div>
     <div><label>Create password</label><input id="caPass" type="password" required minlength="6"></div>
     <label class="check"><input type="checkbox" id="caTerms"> <span>I accept the <a href="#" onclick="openModal('terms');return false"><b>Terms &amp; Conditions</b></a> and understand my details are used to manage my bookings and send confirmation/reminder texts. See <a href="#" onclick="openModal('privacy');return false"><b>Privacy</b></a>.</span></label>
     <div class="err" id="caErr"></div>
@@ -294,13 +295,14 @@ StdXEs8vLysXP41kx65dW0UsMErJDMMSR54YZq4l1HLGrqeo6elEI2CcuYTZlqh1CXy0EYPXk1OkoyTn
 <label>Full name *</label><input id="acName" placeholder="Full name" style="width:100%">
 <label>Email *</label><input id="acEmail" type="email" placeholder="Email" style="width:100%">
 <label>Mobile *</label><input id="acMobile" type="tel" placeholder="Mobile number" style="width:100%">
-<label class="check"><input type="checkbox" id="acMember"> <span>Member (priority booking)</span></label>
+<label>Instagram username (optional)</label><input id="acInstagram" placeholder="@username" style="width:100%">
 <label>Sessions left</label><input id="acSessions" type="number" min="0" step="1" value="0" style="width:100%">
 <div class="err" id="acErr"></div>
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
  <button class="btn" onclick="addCustomerSubmit()">Add customer</button>
  <button class="btn dark" onclick="closeModal('addcustomer')">Cancel</button>
 </div></div></div>
+<div class="modal" id="modal-contact"><div class="mbox"><h3 id="contactTitle">Contact customer</h3><div id="contactBody"></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="btn dark" onclick="closeModal('contact')">Close</button></div></div></div>
 <div class="modal" id="modal-book"><div class="mbox"><h3>Request this session?</h3><div id="bookConfirmBody"></div><div class="err" id="bookErr"></div>
  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
   <button class="btn" id="confirmBookBtn" data-backend onclick="confirmBooking()">Send request to Lucy →</button>
@@ -328,6 +330,7 @@ let currentProfile=null;
 let slotsById={};
 let chosenSlot=null;
 let pendingSignupEmail='';
+let pendingSignupInstagram='';
 let suppressAutoRoute=false;
 let afterCompletionShowQuiz=false;
 let myBundleRequests=[];
@@ -398,6 +401,74 @@ function londonDateKey(iso){
   return m.year+'-'+m.month+'-'+m.day;
 }
 function firstName(name){return String(name||'there').trim().split(/\s+/)[0]||'there'}
+
+function cleanInstagram(v){
+  var h=String(v||'').trim();
+  h=h.replace(/^https?:\/\/(www\.)?instagram\.com\//i,'').replace(/^@/,'').split(/[/?#\s]/)[0];
+  return h.replace(/[^A-Za-z0-9._]/g,'');
+}
+function ukNumber(mobile){
+  var d=String(mobile||'').replace(/[^0-9+]/g,'');
+  if(d.indexOf('+44')===0)d='44'+d.slice(3);
+  else if(d.indexOf('0044')===0)d='44'+d.slice(4);
+  else if(d.indexOf('0')===0)d='44'+d.slice(1);
+  d=d.replace(/[^0-9]/g,'');
+  return d.length>=11?d:'';
+}
+function contactMsg(p){
+  return 'Hi '+firstName(p&&p.name)+", it's Lucy J Cook Fitness. Just messaging about payment for your session — please could you arrange payment with me? Thank you!";
+}
+function bookingContactMsg(p,b){
+  var slot=(b&&b.slots)||{};
+  var when=slot.starts_at?fmtDate(slot.starts_at)+' at '+fmtTime(slot.starts_at):'your session';
+  return 'Hi '+firstName(p&&p.name)+", it's Lucy J Cook Fitness. Your session on "+when+(slot.gym?' at '+slot.gym:'')+' is approved — £'+(b&&b.price!=null?b.price:'')+' to pay please, then I will mark it confirmed. Thank you!';
+}
+function contactButtons(profile,msg){
+  var p=profile||{};var m=encodeURIComponent(msg||contactMsg(p));
+  var num=ukNumber(p.mobile);var insta=cleanInstagram(p.instagram);
+  var dis=' style="opacity:.35;pointer-events:none"';
+  var btn=function(label,href,ok){return '<a class="btn small'+(ok?'':' dark')+'" '+(ok?'href="'+href+'" target="_blank" rel="noopener"':'href="#" onclick="return false"'+dis)+'>'+label+'</a>'};
+  return '<span style="display:inline-flex;gap:5px;flex-wrap:wrap">'
+    +btn('✉️ Email',p.email?'mailto:'+esc(p.email)+'?subject='+encodeURIComponent('Lucy J Cook Fitness — session payment')+'&body='+m:'',!!p.email)
+    +btn('💬 WhatsApp',num?'https://wa.me/'+num+'?text='+m:'',!!num)
+    +btn('📱 Text',num?'sms:+'+num+'?&body='+m:'',!!num)
+    +btn('📸 Insta',insta?'https://instagram.com/'+insta:'',!!insta)
+    +'</span>';
+}
+function bookingClient(b){
+  if(!b)return null;
+  return adminProfilesById[b.client_id]||adminProfilesById[b.manual_customer_id]||null;
+}
+function openContactModal(customerId,bookingId){
+  var b=bookingId?adminBookingsById[bookingId]:null;
+  var p=customerId?adminProfilesById[customerId]:bookingClient(b);
+  var title=el('contactTitle'),body=el('contactBody');
+  if(b){
+    var slot=b.slots||{};
+    var who=p?(fmtMemberNo(p.member_number)+' '+(p.name||p.email||'')):(b.guest_name||'Guest');
+    title.textContent='Contact '+who;
+    var detail='<p class="sub"><b>'+esc(who)+'</b>'
+      +(slot.starts_at?'<br>'+esc(fmtDate(slot.starts_at))+' · '+esc(fmtTime(slot.starts_at)):'')
+      +(slot.gym?'<br>'+esc(slot.gym):'')
+      +'<br>£'+esc(b.price)+' — ask for payment to confirm</p>';
+    body.innerHTML=detail+(p?contactButtons(p,bookingContactMsg(p,b))
+      :'<p class="sub">No contact details for this guest booking.</p>');
+  }else if(p){
+    title.textContent='Contact '+(fmtMemberNo(p.member_number)+' '+(p.name||p.email||''));
+    body.innerHTML='<p class="sub">'+esc(p.email||'')+(p.mobile?' · '+esc(p.mobile):'')+(cleanInstagram(p.instagram)?' · @'+esc(cleanInstagram(p.instagram)):'')+'</p>'
+      +contactButtons(p,contactMsg(p));
+  }else{
+    title.textContent='Contact customer';
+    body.innerHTML='<p class="sub">No contact details available.</p>';
+  }
+  openModal('contact');
+}
+async function savePendingInstagram(){
+  if(!pendingSignupInstagram||!currentUser)return;
+  try{await saveProfileFields({instagram:pendingSignupInstagram});}catch(e){}
+  pendingSignupInstagram='';
+}
+
 function badge(status){
   var s=String(status||'').toLowerCase();
   var cls='b-pend';
@@ -594,17 +665,19 @@ async function createAccount(e){
   var name=el('caName').value.trim();
   var email=el('caEmail').value.trim();
   var mobile=el('caMobile').value.trim();
+  pendingSignupInstagram=cleanInstagram(el('caInstagram').value);
   var btn=submitBtn(e.target);setBusy(btn,true,'Creating account…');
   var res=await sb.auth.signUp({
     email:email,
     password:el('caPass').value,
-    options:{data:{name:name,mobile:mobile,tc_accepted_at:new Date().toISOString()}}
+    options:{data:{name:name,mobile:mobile,instagram:pendingSignupInstagram||null,tc_accepted_at:new Date().toISOString()}}
   });
   setBusy(btn,false);
   if(res.error){err.textContent=res.error.message;return}
   if(res.data&&res.data.session&&res.data.user){
     currentUser=res.data.user;
     await loadProfile();
+    await savePendingInstagram();
     if(profileIncomplete()){afterCompletionShowQuiz=true;showCompletion()}
     else showQuizStep();
     toast('Account created ✅ One quick quiz…');
@@ -634,6 +707,7 @@ async function verifyOtpCode(e){
   if(res.error){suppressAutoRoute=false;err.textContent=res.error.message;return}
   currentUser=res.data.user;
   await loadProfile();
+  await savePendingInstagram();
   suppressAutoRoute=false;
   renderNav();
   toast('Email verified ✅ One quick quiz…');
@@ -963,8 +1037,8 @@ function quizSummary(q){
 }
 
 function openAddCustomer(){
-  el('acName').value='';el('acEmail').value='';el('acMobile').value='';
-  el('acMember').checked=false;el('acSessions').value='0';el('acErr').textContent='';
+  el('acName').value='';el('acEmail').value='';el('acMobile').value='';el('acInstagram').value='';
+  el('acSessions').value='0';el('acErr').textContent='';
   openModal('addcustomer');
   setTimeout(function(){el('acName').focus()},50);
 }
@@ -977,10 +1051,10 @@ async function addCustomerSubmit(){
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){err.textContent='Enter a valid email.';return}
   if(mobile.replace(/[^0-9]/g,'').length<7){err.textContent='Enter a valid mobile number.';return}
   err.textContent='';
-  var res=await sb.from('manual_customers').insert({
-    name:name,email:email,mobile:mobile,
-    is_member:el('acMember').checked,sessions_remaining:sessions
-  }).select().single();
+  var row={name:name,email:email,mobile:mobile,is_member:true,sessions_remaining:sessions};
+  var insta=cleanInstagram(el('acInstagram').value);
+  if(insta)row.instagram=insta;
+  var res=await sb.from('manual_customers').insert(row).select().single();
   if(res.error){err.textContent='Could not add customer: '+res.error.message;return}
   closeModal('addcustomer');
   toast('Customer added: '+fmtMemberNo(res.data&&res.data.member_number)+' '+name);
@@ -997,7 +1071,8 @@ async function deleteCustomer(id,name){
 }
 
 function adminTab(name){window._adminTab=name;
-  document.querySelectorAll('.adminsec').forEach(function(el){el.style.display=(el.dataset.sec===name?'':'none')});
+  document.querySelectorAll('.adminsec').forEach(function(el){
+    el.style.display=(el.dataset.sec===name?'':'none')});
   document.querySelectorAll('.admintab').forEach(function(el){el.style.opacity=(el.dataset.tab===name?'1':'.55')});
 }
 async function renderAdmin(){
@@ -1015,11 +1090,12 @@ async function renderAdmin(){
   box.innerHTML='<div class="panel"><p class="sub">Loading admin…</p></div>';
   var now=new Date();
   var until14=new Date(now.getTime()+14*24*60*60*1000);
+  var from7=new Date(now.getTime()-7*24*60*60*1000);
   var results=await Promise.all([
     sb.from('profiles').select('*').order('created_at',{ascending:true}),
     sb.from('bookings').select('*, slots(starts_at,ends_at,gym,session_type)').order('created_at',{ascending:false}),
     sb.from('bundle_requests').select('*').order('created_at',{ascending:false}),
-    sb.from('slot_availability').select('*').gte('starts_at',now.toISOString()).lte('starts_at',until14.toISOString()).order('starts_at',{ascending:true}),
+    sb.from('slot_availability').select('*').gte('starts_at',from7.toISOString()).lte('starts_at',until14.toISOString()).order('starts_at',{ascending:true}),
     sb.from('enquiries').select('*').order('created_at',{ascending:false}),
     sb.from('manual_customers').select('*').order('member_number',{ascending:true})
   ]);
@@ -1060,14 +1136,11 @@ async function renderAdmin(){
       return '<button class="btn small admintab" data-tab="'+t[0]+'" onclick="adminTab(\''+t[0]+'\')">'+t[1]+'</button>'}).join('')
     +'</div>';
 
-  var action=bookings.filter(function(b){return b.status==='pending'||b.status==='approved'})
-    .sort(function(a,b){
-      var ta=a.slots&&a.slots.starts_at?new Date(a.slots.starts_at).getTime():0;
-      var tb=b.slots&&b.slots.starts_at?new Date(b.slots.starts_at).getTime():0;
-      return ta-tb;
-    });
+  function slotTime(b){return b.slots&&b.slots.starts_at?new Date(b.slots.starts_at).getTime():0}
+  var action=bookings.filter(function(b){return (b.status==='pending'||b.status==='approved')&&slotTime(b)>=now.getTime()})
+    .sort(function(a,b){return slotTime(a)-slotTime(b)});
   h+='<div class="panel adminsec" data-sec="bookings"><h3>⏳ Bookings needing action ('+action.length+')</h3>'
-    +(action.length?action.map(adminBookingRow).join(''):'<p class="sub">All clear — no pending or approved bookings waiting.</p>')
+    +(action.length?action.map(adminBookingRow).join(''):'<p class="sub">No bookings needing action</p>')
     +'</div>';
 
   var pendingBundles=bundleReqs.filter(function(r){return r.status==='pending'});
@@ -1081,49 +1154,60 @@ async function renderAdmin(){
       }).join(''):'<p class="sub">No bundle requests waiting.</p>')
     +'</div>';
 
-  var confirmed=bookings.filter(function(b){return b.status==='confirmed'})
-    .sort(function(a,b){
-      var ta=a.slots&&a.slots.starts_at?new Date(a.slots.starts_at).getTime():0;
-      var tb=b.slots&&b.slots.starts_at?new Date(b.slots.starts_at).getTime():0;
-      return ta-tb;
-    });
-  h+='<div class="panel adminsec" data-sec="bookings"><h3>✅ Confirmed bookings</h3>'
-    +(confirmed.length?confirmed.map(adminBookingRow).join(''):'<p class="sub">None yet.</p>')
-    +'</div>';
 
+  var backView=!!window._slotsBack;
+  var backData=backView?await loadBackdatedData():null;
+  backDefaults();
   h+='<div class="panel adminsec" data-sec="slots" style="display:none"><h3>🗓️ Slot management</h3>'
-    +'<p class="sub">Next 7 days per gym — everything on one screen. Book = open booking page, Block = make unavailable.</p>'
-    +'<button class="btn" id="genSlotsBtn" onclick="generateSlots()">Generate next 14 days</button>'
-    +'<div class="err" id="genSlotsErr"></div>'
+    +(backView
+      ?'<button class="btn small dark" onclick="slotsBackToggle(false)">Upcoming slots →</button>'
+        +'<p class="sub">Backdated bookings — everything is logged from the beginning. Pick a date range, last 2 weeks, or all time. Booked sessions show Completed.</p>'
+        +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:10px 0">'
+        +'<label class="note">From<br><input type="date" id="backFrom" value="'+esc(window._backAll?'':window._backFrom)+'" max="'+esc(dateInputStr(now))+'"></label>'
+        +'<label class="note">To<br><input type="date" id="backTo" value="'+esc(window._backTo)+'" max="'+esc(dateInputStr(now))+'"></label>'
+        +'<button class="btn small" onclick="backShow()">Show</button>'
+        +'<button class="btn small dark" onclick="backPreset(\'2w\')">Last 2 weeks</button>'
+        +'<button class="btn small dark" onclick="backPreset(\'all\')">All time</button></div>'
+        +(backData&&backData.error?'<p class="err">Could not load backdated bookings — '+esc(backData.error)+'</p>'
+          :'<p class="sub"><b>'+esc(backData?backData.bookings.filter(function(b){return b.status==='pending'||b.status==='approved'||b.status==='confirmed'}).length:0)+' bookings in range</b>'+(window._backAll?' (all time, from the beginning of the site)':'')+'</p>'
+           +(backData&&!backData.slots.length?'<p class="sub">No slots or bookings in this date range.</p>':''))
+      :'<button class="btn small dark" onclick="slotsBackToggle(true)">← Backdated bookings</button>'
+        +'<p class="sub">Next 7 days per gym — everything on one screen. Book = open booking page, Block = make unavailable.</p>'
+        +'<button class="btn" id="genSlotsBtn" onclick="generateSlots()">Generate next 14 days</button>'
+        +'<div class="err" id="genSlotsErr"></div>')
     +(['MP Fit Brighouse','Aden Fitwell'].map(function(gym){
-        var gs=slots.filter(function(x){return x.gym===gym}).slice(0,35);
+        var gs=backView
+          ?(backData?backData.slots:[]).filter(function(x){return x.gym===gym})
+          :slots.filter(function(x){return x.gym===gym&&new Date(x.starts_at).getTime()>=now.getTime()}).slice(0,35);
         var days=[]; gs.forEach(function(x){var d=fmtDate(x.starts_at); if(days.indexOf(d)<0)days.push(d)});
         return '<h4 style="margin:20px 0 8px">🏋️ '+esc(gym)+'</h4>'
           +(gs.length?'<div class="admingrid">'+days.map(function(d){
               return '<div class="adminday"><h5>'+esc(d)+'</h5>'
                 +gs.filter(function(x){return fmtDate(x.starts_at)===d}).map(function(x){
                     var st=x.is_blocked?'Blocked':x.is_booked?'Booked':'Open';
+                    var label=backView&&st==='Booked'?'Completed':st;
                     var col=st==='Open'?'#3ddc84':st==='Booked'?'#ffb020':'#ff5c5c';
-                    var bk=bookings.filter(function(b){return b.slot_id===x.id&&(b.status==='pending'||b.status==='approved'||b.status==='confirmed')})[0];
-                    var who=bk&&adminProfilesById[bk.client_id]?adminProfilesById[bk.client_id]:null;
-                    return '<div class="adminslot"><b>'+esc(fmtTime(x.starts_at))+'</b><br><span style="color:'+col+'">'+st+'</span>'
+                    var bk=(backView&&backData?backData.bookings:bookings).filter(function(b){return b.slot_id===x.id&&(b.status==='pending'||b.status==='approved'||b.status==='confirmed')})[0];
+                    var who=bk?(adminProfilesById[bk.client_id]||adminProfilesById[bk.manual_customer_id]||null):null;
+                    return '<div class="adminslot"><b>'+esc(fmtTime(x.starts_at))+'</b><br><span style="color:'+col+'">'+label+'</span>'
                       +(who?'<br><b>'+esc(fmtMemberNo(who.member_number)+' '+(who.name||who.email||''))+'</b>':(bk&&bk.guest_name?'<br><b>'+esc(bk.guest_name)+'</b>':''))
-                      +(st==='Booked'?(bk?'<br><button class="dark" onclick="cancelBookingAdmin(\''+esc(bk.id)+'\')">Cancel booking</button>':''):'<br><button onclick="manualBook(\''+esc(x.id)+'\')">Book</button><button class="dark" onclick="toggleSlotBlock(\''+esc(x.id)+'\','+(x.is_blocked?'false':'true')+')">'+(x.is_blocked?'Unblock':'Block')+'</button>')
+                      +(backView?'':(st==='Booked'?(bk?'<br><button class="dark" onclick="cancelBookingAdmin(\''+esc(bk.id)+'\')">Cancel booking</button>':''):'<br><button onclick="manualBook(\''+esc(x.id)+'\')">Book</button><button class="dark" onclick="toggleSlotBlock(\''+esc(x.id)+'\','+(x.is_blocked?'false':'true')+')">'+(x.is_blocked?'Unblock':'Block')+'</button>'))
                       +'</div>';
                   }).join('')
                 +'</div>';
             }).join('')+'</div>'
-          :'<p class="sub">No slots for this gym yet.</p>');
+          :'<p class="sub">'+(backView?'No slots in this date range for this gym.':'No slots for this gym yet.')+'</p>');
       }).join(''))
     +'</div>';
 
   h+='<div class="panel adminsec" data-sec="customers" style="display:none"><h3>👥 All customers ('+customers.length+')</h3>'
     +'<button class="btn small" style="margin-bottom:12px" onclick="openAddCustomer()">+ Add customer</button>'
-    +(customers.length?'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Member</th><th>Sessions left</th><th>Delete</th></tr></thead><tbody>'
+    +(customers.length?'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Member</th><th>Sessions left</th><th>Contact</th><th>Delete</th></tr></thead><tbody>'
         +customers.map(function(p){
             return '<tr><td><b>'+esc(fmtMemberNo(p.member_number)+' '+(p.name||'—'))+'</b></td><td>'+esc(p.email||'')+'</td><td>'+esc(p.mobile||'—')+'</td>'
               +'<td><button class="btn small '+(p.is_member?'':'dark')+'" onclick="toggleMember(\''+esc(p.id)+'\','+(p.is_member?'false':'true')+')">'+(p.is_member?'⭐ Member':'Non-member')+'</button></td>'
               +'<td><button class="btn small dark" onclick="adjustSessions(\''+esc(p.id)+'\',-1)">−</button> '+esc(p.sessions_remaining==null?0:p.sessions_remaining)+' <button class="btn small" onclick="adjustSessions(\''+esc(p.id)+'\',1)">+</button></td>'
+              +'<td>'+contactButtons(p,contactMsg(p))+'</td>'
               +'<td><button class="btn small dark" onclick="deleteCustomer(\''+esc(p.id)+'\',\''+esc((p.name||'this member').replace(/'/g,''))+'\')">Delete</button></td></tr>';
           }).join('')
         +'</tbody></table></div>'
@@ -1144,16 +1228,59 @@ async function renderAdmin(){
 
   box.innerHTML=h; adminTab(window._adminTab||'bookings');
 }
+
+function dateInputStr(d){var p=function(n){return String(n).padStart(2,'0')};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function backDefaults(){
+  if(window._backTo===undefined){var t=new Date();window._backTo=dateInputStr(t);window._backFrom=dateInputStr(new Date(t.getTime()-13*24*60*60*1000));window._backAll=false}
+}
+function backKey(){backDefaults();return window._backAll?'all':window._backFrom+'|'+window._backTo}
+async function loadBackdatedData(){
+  backDefaults();
+  var key=backKey();
+  if(window._backData&&window._backData.key===key)return window._backData;
+  var now=new Date();
+  var toEnd=window._backAll?now:new Date(window._backTo+'T23:59:59');
+  if(toEnd>now)toEnd=now;
+  var q=sb.from('slot_availability').select('*').lte('starts_at',toEnd.toISOString()).order('starts_at',{ascending:true});
+  if(!window._backAll)q=q.gte('starts_at',new Date(window._backFrom+'T00:00:00').toISOString());
+  var sRes=await q;
+  if(sRes.error){window._backData={key:key,slots:[],bookings:[],error:sRes.error.message};return window._backData}
+  var bslots=sRes.data||[],bks=[];
+  for(var i=0;i<bslots.length;i+=200){
+    var ids=bslots.slice(i,i+200).map(function(x){return x.id});
+    var bRes=await sb.from('bookings').select('*').in('slot_id',ids);
+    if(bRes.error){window._backData={key:key,slots:bslots,bookings:[],error:bRes.error.message};return window._backData}
+    bks=bks.concat(bRes.data||[]);
+  }
+  window._backData={key:key,slots:bslots,bookings:bks,error:''};
+  return window._backData;
+}
+function backShow(){
+  var f=el('backFrom').value,t=el('backTo').value;
+  if(!f||!t){toast('Pick From and To dates');return}
+  if(f>t){toast('From date must be before To date');return}
+  window._backFrom=f;window._backTo=t;window._backAll=false;window._backData=null;renderAdmin();
+}
+function backPreset(kind){
+  var t=new Date();window._backTo=dateInputStr(t);
+  if(kind==='all'){window._backAll=true}
+  else{window._backAll=false;window._backFrom=dateInputStr(new Date(t.getTime()-13*24*60*60*1000))}
+  window._backData=null;renderAdmin();
+}
+function slotsBackToggle(back){window._slotsBack=!!back;if(back)window._backData=null;renderAdmin()}
 function adminBookingRow(b){
-  var c=adminProfilesById[b.client_id]||{};
+  var c=bookingClient(b)||{};
   var slot=b.slots||{};
   var when=slot.starts_at?fmtDate(slot.starts_at)+' · '+fmtTime(slot.starts_at):'Date to be confirmed';
   var h='<div class="row"><div><b>'+esc(when)+'</b> — '+esc(slot.session_type||'1-to-1 PT session')
     +'<br><span class="note">'+esc(slot.gym||'')+' · £'+esc(b.price)+'</span>'
-    +'<br><span class="note">'+esc(c.name||'Customer')+' · '+esc(c.email||'')+(c.mobile?' · '+esc(c.mobile):' · no mobile on file')+'</span></div><div>'+badge(b.status);
+    +'<br><span class="note">'+esc(c.name?(fmtMemberNo(c.member_number)+' '+c.name):(b.guest_name||'Customer'))+' · '+esc(c.email||'')+(c.mobile?' · '+esc(c.mobile):' · no mobile on file')+'</span></div><div>'+badge(b.status);
   if(b.status==='pending'){
     h+=' <button class="btn small" onclick="adminBookingAction(\''+esc(b.id)+'\',\'approved\')">Approve</button>'
       +' <button class="btn small dark" onclick="adminBookingAction(\''+esc(b.id)+'\',\'declined\')">Decline</button>';
+  }
+  if(b.status==='approved'||b.status==='confirmed'){
+    h+=' <button class="btn small dark" onclick="openContactModal(\'\',\''+esc(b.id)+'\')">Contact</button>';
   }
   if(b.status==='approved'){
     h+=' <button class="btn small" onclick="adminBookingAction(\''+esc(b.id)+'\',\'confirmed\')">Mark confirmed</button>'
@@ -1236,7 +1363,7 @@ async function cancelBookingAdmin(id){
 async function adminBookingAction(id,newStatus){
   if(!backendGuard(null))return;
   var b=adminBookingsById[id];if(!b){toast('Booking not found — refresh admin.');return}
-  var client=adminProfilesById[b.client_id]||{};
+  var client=bookingClient(b)||{};
   var slot=b.slots||{};
   var res=await sb.from('bookings').update({
     status:newStatus,
@@ -1244,7 +1371,7 @@ async function adminBookingAction(id,newStatus){
     decided_by:currentUser.id
   }).eq('id',id);
   if(res.error){toast('Could not update booking: '+res.error.message);return}
-  var name=firstName(client.name);
+  var name=firstName(client.name||String(b.guest_name||'').replace(/^Guest-/i,''));
   var date=fmtDate(slot.starts_at),time=fmtTime(slot.starts_at),gym=slot.gym||'';
   var message='';
   if(newStatus==='approved')message='Hi '+name+', Lucy approved your session on '+date+' at '+time+' at '+gym+' — £'+b.price+'. Lucy will message you to arrange payment. Your slot is held for you.';
@@ -1268,7 +1395,8 @@ async function adminBookingAction(id,newStatus){
   }
   var verb=newStatus==='approved'?'Approved':newStatus==='declined'?'Declined':newStatus==='cancelled'?'Cancelled — slot open again':'Confirmed';
   toast(verb+' ✅'+textNote);
-  renderAdmin();
+  await renderAdmin();
+  if(newStatus==='approved')openContactModal('',id);
 }
 async function confirmBundleRequest(id){
   if(!backendGuard(null))return;
