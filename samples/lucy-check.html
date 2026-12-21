@@ -55,14 +55,15 @@ table{width:100%;min-width:780px;border-collapse:collapse;font-size:14px}
 th,td{padding:12px 14px;border-bottom:1px solid #2a2a2a;text-align:left;vertical-align:top;line-height:1.5}
 th{color:#ff2e88;text-transform:uppercase;font-size:12px;letter-spacing:.08em;background:#101010}
 tr:last-child td{border-bottom:0}
+body.adminview .custnav{display:none}
 .slot small{display:block;font-size:11px;font-weight:700;opacity:.75;margin-top:3px}
 </style></head><body>
 <nav>
  <div class="logo" onclick="show('home')">LUCY J COOK <b>FITNESS</b></div>
  <div class="navlinks">
-  <a href="#" onclick="go('prices');return false">Prices</a>
-  <a href="#" onclick="go('meet');return false">Meet Lucy</a>
-  <a href="#" onclick="openBooking();return false">Book online</a>
+  <a class="custnav" href="#" onclick="go('prices');return false">Prices</a>
+  <a class="custnav" href="#" onclick="go('meet');return false">Meet Lucy</a>
+  <a class="custnav" href="#" onclick="openBooking();return false">Book online</a>
   <span id="navAuth"><button class="btn small" onclick="show('auth')">Login</button></span>
  </div>
 </nav>
@@ -139,7 +140,8 @@ StdXEs8vLysXP41kx65dW0UsMErJDMMSR54YZq4l1HLGrqeo6elEI2CcuYTZlqh1CXy0EYPXk1OkoyTn
 
 <!-- AUTH -->
 <div class="view" id="view-auth"><div class="wrap">
- <h2>Your <span>account</span></h2>
+ <button type="button" class="btn dark small" onclick="show('home')">← Back to website</button>
+  <h2>Your <span>account</span></h2>
  <p class="sub">Members book first, manage sessions and see every booking in one place.</p>
  <div class="tabs" id="authTabs">
   <button class="tab on" id="tab-signin" onclick="authTab('signin')">Sign in</button>
@@ -180,6 +182,7 @@ StdXEs8vLysXP41kx65dW0UsMErJDMMSR54YZq4l1HLGrqeo6elEI2CcuYTZlqh1CXy0EYPXk1OkoyTn
     <div class="err" id="otpErr"></div>
     <button class="btn" data-backend>Verify code</button>
     <button type="button" class="btn dark" data-backend onclick="resendOtp()">Resend code</button>
+    <button type="button" class="btn dark" onclick="resetCreatePanels()">← Back / change email</button>
     <p class="note">Enter the code from your email. It may take a minute to arrive — check spam too.</p>
    </form>
   </div>
@@ -235,7 +238,8 @@ StdXEs8vLysXP41kx65dW0UsMErJDMMSR54YZq4l1HLGrqeo6elEI2CcuYTZlqh1CXy0EYPXk1OkoyTn
 
 <!-- BOOKING -->
 <div class="view" id="view-booking"><div class="wrap" style="max-width:1180px">
- <h2>Book <span>online</span></h2>
+ <button type="button" class="btn dark small" onclick="show('home')">← Back to website</button>
+  <h2>Book <span>online</span></h2>
  <p class="sub">Pick a slot and send your request. <b style="color:#fff">Lucy approves it first</b>, then <b style="color:#fff">Lucy will message you to arrange payment</b> directly with her. Once she confirms, you get a confirmation text + a reminder 24 hours before.</p>
  <div class="panel" id="priorityNote"></div>
  <div class="calc" style="max-width:640px">
@@ -248,7 +252,8 @@ StdXEs8vLysXP41kx65dW0UsMErJDMMSR54YZq4l1HLGrqeo6elEI2CcuYTZlqh1CXy0EYPXk1OkoyTn
 
 <!-- MY ACCOUNT -->
 <div class="view" id="view-account"><div class="wrap">
- <h2>My <span>account</span></h2>
+ <button type="button" class="btn dark small" onclick="show('home')">← Back to website</button>
+  <h2>My <span>account</span></h2>
  <div id="accountBody"></div>
 </div></div>
 
@@ -261,7 +266,7 @@ StdXEs8vLysXP41kx65dW0UsMErJDMMSR54YZq4l1HLGrqeo6elEI2CcuYTZlqh1CXy0EYPXk1OkoyTn
 
 <footer>
  Lucy J Cook Fitness · Brighouse · MP Fit Brighouse &amp; Aden Fitwell<br>
- <a href="#" onclick="openModal('terms');return false">Terms &amp; Conditions</a> · <a href="#" onclick="openModal('privacy');return false">Privacy</a> · <a href="#" onclick="openAdmin();return false">Lucy admin</a><br>
+ <a href="#" onclick="openModal('terms');return false">Terms &amp; Conditions</a> · <a href="#" onclick="openModal('privacy');return false">Privacy</a><br>
  Website by SiteKraft — you dream it, we make it alive.
 </footer>
 
@@ -319,7 +324,7 @@ function el(id){return document.getElementById(id)}
 function toast(m){var t=el('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none'},4200)}
 function show(v){
   document.querySelectorAll('.view').forEach(function(x){x.classList.remove('on')});
-  el('view-'+v).classList.add('on');window.scrollTo(0,0);renderNav();
+  el('view-'+v).classList.add('on');document.body.classList.toggle('adminview',v==='admin');window.scrollTo(0,0);renderNav();
   if(v==='booking')renderSlots();
   if(v==='account')renderAccount();
   if(v==='admin')renderAdmin();
@@ -396,8 +401,7 @@ function renderNav(){
   var nav=el('navAuth');if(!nav)return;
   if(currentUser){
     var h='';
-    if(isAdmin())h+='<button class="btn small" onclick="show(\'admin\')">Admin</button> ';
-    h+='<button class="btn small'+(isAdmin()?' dark':'')+'" onclick="show(\'account\')">My Account</button> ';
+    if(!document.body.classList.contains('adminview'))h+='<button class="btn small'+(isAdmin()?' dark':'')+'" onclick="show(\'account\')">My Account</button> ';
     h+='<button class="btn small dark" onclick="logout()">Log out</button>';
     nav.innerHTML=h;
   }else{
