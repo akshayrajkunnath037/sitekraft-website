@@ -951,6 +951,11 @@ async function deleteCustomer(id,name){
   toast('Member deleted ✅');
   renderAdmin();
 }
+
+function adminTab(name){window._adminTab=name;
+  document.querySelectorAll('.adminsec').forEach(function(el){el.style.display=(el.dataset.sec===name?'':'none')});
+  document.querySelectorAll('.admintab').forEach(function(el){el.style.opacity=(el.dataset.tab===name?'1':'.55')});
+}
 async function renderAdmin(){
   var box=el('adminBody');
   if(!BACKEND_READY){
@@ -1001,6 +1006,10 @@ async function renderAdmin(){
     +'<div class="statcard"><div class="stat">'+pendingCount+'</div><span class="note">Pending bookings</span></div>'
     +'<div class="statcard"><div class="stat">'+confirmed7+'</div><span class="note">Confirmed next 7 days</span></div>'
     +'</div>';
+  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0">'
+    +[['bookings','📅 Bookings'],['bundles','🎟️ Bundles'],['customers','👥 Customers'],['slots','🗓️ Slots'],['enquiries','✉️ Enquiries']].map(function(t){
+      return '<button class="btn small admintab" data-tab="'+t[0]+'" onclick="adminTab(\''+t[0]+'\')">'+t[1]+'</button>'}).join('')
+    +'</div>';
 
   var action=bookings.filter(function(b){return b.status==='pending'||b.status==='approved'})
     .sort(function(a,b){
@@ -1008,12 +1017,12 @@ async function renderAdmin(){
       var tb=b.slots&&b.slots.starts_at?new Date(b.slots.starts_at).getTime():0;
       return ta-tb;
     });
-  h+='<div class="panel"><h3>⏳ Bookings needing action ('+action.length+')</h3>'
+  h+='<div class="panel adminsec" data-sec="bookings"><h3>⏳ Bookings needing action ('+action.length+')</h3>'
     +(action.length?action.map(adminBookingRow).join(''):'<p class="sub">All clear — no pending or approved bookings waiting.</p>')
     +'</div>';
 
   var pendingBundles=bundleReqs.filter(function(r){return r.status==='pending'});
-  h+='<div class="panel"><h3>🎟️ Bundle requests ('+pendingBundles.length+')</h3>'
+  h+='<div class="panel adminsec" data-sec="bundles" style="display:none"><h3>🎟️ Bundle requests ('+pendingBundles.length+')</h3>'
     +(pendingBundles.length?pendingBundles.map(function(r){
         var c=adminProfilesById[r.client_id]||{};
         return '<div class="row"><div><b>'+esc(r.bundle_name)+'</b> — £'+esc(r.price)+' · '+esc(r.sessions)+' sessions'
@@ -1029,25 +1038,29 @@ async function renderAdmin(){
       var tb=b.slots&&b.slots.starts_at?new Date(b.slots.starts_at).getTime():0;
       return ta-tb;
     });
-  h+='<div class="panel"><h3>✅ Confirmed bookings</h3>'
+  h+='<div class="panel adminsec" data-sec="bookings"><h3>✅ Confirmed bookings</h3>'
     +(confirmed.length?confirmed.map(adminBookingRow).join(''):'<p class="sub">None yet.</p>')
     +'</div>';
 
-  h+='<div class="panel"><h3>🗓️ Slot management</h3>'
+  h+='<div class="panel adminsec" data-sec="slots" style="display:none"><h3>🗓️ Slot management</h3>'
     +'<p class="sub">Publish the next 14 days of slots, then block any time you are away or busy.</p>'
     +'<button class="btn" id="genSlotsBtn" onclick="generateSlots()">Generate next 14 days</button>'
     +'<div class="err" id="genSlotsErr"></div>'
-    +(slots.length?'<div class="tablewrap"><table><thead><tr><th>Date</th><th>Time</th><th>Gym</th><th>Type</th><th>Capacity</th><th>Status</th><th></th></tr></thead><tbody>'
-        +slots.map(function(s){
-            var st=s.is_blocked?'Blocked':s.is_booked?'Booked':'Open';
-            return '<tr><td>'+esc(fmtDate(s.starts_at))+'</td><td>'+esc(fmtTime(s.starts_at))+'</td><td>'+esc(s.gym)+'</td><td>'+esc(s.session_type||'')+'</td><td>'+esc(s.capacity==null?'':s.capacity)+'</td><td>'+badge(st)+'</td>'
-              +'<td><button class="btn small '+(s.is_blocked?'':'dark')+'" onclick="toggleSlotBlock(\''+esc(s.id)+'\','+(s.is_blocked?'false':'true')+')">'+(s.is_blocked?'Unblock':'Block')+'</button></td></tr>';
-          }).join('')
-        +'</tbody></table></div>'
-      :'<p class="sub">No upcoming slots published yet — use Generate next 14 days.</p>')
+    +(['MP Fit Brighouse','Aden Fitwell'].map(function(gym){
+        var gs=slots.filter(function(x){return x.gym===gym});
+        return '<h4 style="margin:22px 0 8px">🏋️ '+esc(gym)+' ('+gs.length+' slots)</h4>'
+          +(gs.length?'<div class="tablewrap"><table><thead><tr><th>Date</th><th>Time</th><th>Type</th><th>Status</th><th></th></tr></thead><tbody>'
+            +gs.map(function(s){
+                var st=s.is_blocked?'Blocked':s.is_booked?'Booked':'Open';
+                return '<tr><td>'+esc(fmtDate(s.starts_at))+'</td><td>'+esc(fmtTime(s.starts_at))+'</td><td>'+esc(s.session_type||'')+'</td><td>'+badge(st)+'</td>'
+                  +'<td><button class="btn small '+(s.is_blocked?'':'dark')+'" onclick="toggleSlotBlock(\''+esc(s.id)+'\','+(s.is_blocked?'false':'true')+')">'+(s.is_blocked?'Unblock':'Block')+'</button></td></tr>';
+              }).join('')
+            +'</tbody></table></div>'
+          :'<p class="sub">No slots for this gym yet.</p>');
+      }).join(''))
     +'</div>';
 
-  h+='<div class="panel"><h3>👥 All customers ('+customers.length+')</h3>'
+  h+='<div class="panel adminsec" data-sec="customers" style="display:none"><h3>👥 All customers ('+customers.length+')</h3>'
     +(customers.length?'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Joined</th><th>Member</th><th>Sessions</th><th>Quiz</th><th>Recommended bundle</th><th>Bookings</th><th>Delete</th></tr></thead><tbody>'
         +customers.map(function(p){
             return '<tr><td><b>'+esc(p.name||'—')+'</b></td><td>'+esc(p.email||'')+'</td><td>'+esc(p.mobile||'—')+'</td><td>'+esc(fmtJoined(p.created_at))+'</td>'
@@ -1060,7 +1073,7 @@ async function renderAdmin(){
       :'<p class="sub">No customers yet. New accounts will appear here as soon as people sign up.</p>')
     +'</div>';
 
-  h+='<div class="panel"><h3>✉️ Enquiries ('+enquiries.length+')</h3>'
+  h+='<div class="panel adminsec" data-sec="enquiries" style="display:none"><h3>✉️ Enquiries ('+enquiries.length+')</h3>'
     +(enquiries.length?enquiries.map(function(en){
         return '<div class="row"><div><b>'+esc(en.name)+'</b> · '+esc(en.topic||'')
           +'<br><span class="note">'+esc(en.email)+' · '+esc(fmtDate(en.created_at))+' '+esc(fmtTime(en.created_at))+'</span>'
@@ -1072,7 +1085,7 @@ async function renderAdmin(){
       }).join(''):'<p class="sub">No enquiries yet.</p>')
     +'</div>';
 
-  box.innerHTML=h;
+  box.innerHTML=h; adminTab(window._adminTab||'bookings');
 }
 function adminBookingRow(b){
   var c=adminProfilesById[b.client_id]||{};
