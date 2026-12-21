@@ -1,1 +1,279 @@
-<!doctype html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Lucy J Cook Fitness</title><style>body{margin:0;background:#0a0a0a;color:#fff;font-family:Arial,sans-serif}nav{position:sticky;top:0;background:#111;padding:14px 20px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}nav a{color:#fff;text-decoration:none}nav b{margin-right:auto}.pink{background:#ff2e88;padding:10px 18px;border-radius:99px;font-weight:bold}main{max-width:1000px;margin:auto;padding:40px 20px}h1{font-size:52px}h1 span,h2 span{color:#ff2e88}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.card{background:#181818;border:1px solid #333;border-radius:20px;padding:22px}button,.btn{background:#ff2e88;color:#fff;border:0;padding:12px 22px;border-radius:99px;font-weight:bold;cursor:pointer;display:inline-block;text-decoration:none}input,select,textarea{width:100%;padding:13px;margin:6px 0 14px;border-radius:12px;border:1px solid #444;background:#1a1a1a;color:#fff;box-sizing:border-box}footer{padding:30px;text-align:center;color:#aaa}</style></head><body><nav><b>LUCY J COOK FITNESS</b><a href="#" onclick="show('index');return false">Home</a><a href="#" onclick="show('prices');return false">Prices</a><a href="#" onclick="show('booking');return false">Book online</a><a href="#" onclick="show('bundles');return false">Bundles</a><a href="#" onclick="show('quiz');return false">Find your bundle</a><a href="#" onclick="show('enquiry');return false">Enquiry</a><a class="pink" href="#" onclick="show('login');return false">Client Login</a></nav><main><section id="page-index" style="display:block"><h1>Strong. Confident.<br><span>No judgement.</span></h1><p>Personal training in Brighouse & Aden, plus online coaching.</p><p><a class=btn href="#" onclick="show(\'booking\');return false">Book online</a> <a class=btn href="#" onclick="show(\'quiz\');return false">Find your bundle</a></p><div class=grid><div class=card><h3>1-to-1 PT</h3><p>£45 PAYG, £40/session on membership.</p><a href="#" onclick="show(\'prices\');return false">See prices</a></div><div class=card><h3>Members first</h3><p>LJC members get new slots before public booking.</p><a href="#" onclick="show(\'login\');return false">Client login</a></div><div class=card><h3>Online coaching</h3><p>£150/month, plan + check-ins.</p><a href="#" onclick="show(\'bundles\');return false">Buy bundle</a></div></div><h2>Meet Lucy</h2><p>Ex-RAF aircraft technician, rugby since 11, women’s strength coach.</p></section><section id="page-prices" style="display:none"><h1>Prices</h1><div class=grid><div class=card><h3>PAYG</h3><p>£45</p><a class=btn href="#" onclick="show(\'bundles\');return false">Buy</a></div><div class=card><h3>Membership</h3><p>£40/session — 2, 4 or 6/month</p><a class=btn href="#" onclick="show(\'bundles\');return false">Buy bundle</a></div><div class=card><h3>Last-minute</h3><p>£40</p><a class=btn href="#" onclick="show(\'booking\');return false">Book</a></div><div class=card><h3>Training plan</h3><p>£50 upfront + £30/month</p><a class=btn href="#" onclick="show(\'enquiry\');return false">Enquire</a></div><div class=card><h3>Online coaching</h3><p>£150/month</p><a class=btn href="#" onclick="show(\'bundles\');return false">Start</a></div></div><p>Aden sessions +£5.</p></section><section id="page-booking" style="display:none"><h1>Book <span>online</span></h1><p>Live availability. Booked slots disappear. Members see slots first.</p><label>Service</label><select><option>PT session £45</option><option>Last-minute £40</option><option>Online coaching</option></select><label>Location</label><select><option>MP Fit Brighouse</option><option>Aden Fitness (+£5)</option><option>Online</option></select><div class=grid><div class=card>Sat 09:00<br><button onclick="this.textContent='Booked ✓'">Book</button></div><div class=card>Sat 10:30 — Booked</div><div class=card>Tue 17:30<br><button onclick="this.textContent='Booked ✓'">Book</button></div></div></section><section id="page-bundles" style="display:none"><h1>Buy bundles & sessions</h1><div class=grid><div class=card><h3>PAYG</h3><p>£45</p><button onclick="this.textContent='Added ✓'">Buy</button></div><div class=card><h3>4/month</h3><p>£160</p><button onclick="this.textContent='Paid ✓ Sessions added'">Buy bundle</button></div><div class=card><h3>Last-minute</h3><p>£40 today 17:30</p><button onclick="this.textContent='Booked ✓'">Grab it</button></div><div class=card><h3>Online coaching</h3><p>£150/month</p><button onclick="this.textContent='Added ✓'">Start</button></div></div><p>Pay securely at booking in real version.</p></section><section id="page-quiz" style="display:none"><h1>Find your bundle</h1><label>1. What is your budget?</label><select id=q1><option>Under £100</option><option>£100–£200</option><option>£200+</option></select><label>2. Where will you train?</label><select id=q2><option>MP Fit Brighouse</option><option>Aden Fitness</option><option>Online</option></select><label>3. How advanced are you?</label><select id=q3><option>Beginner</option><option>Some experience</option><option>Advanced</option></select><button onclick="out.innerHTML='Recommended: 4 sessions/month (£160) at '+q2.value+'. <a href="#" onclick="show(\'booking\');return false">Book online</a>'">Show my bundle</button><p id=out></p></section><section id="page-enquiry" style="display:none"><h1>Send an enquiry</h1><p>Goes to Lucy's email. She replies personally.</p><input placeholder='Your name'><input placeholder='Email'><textarea placeholder='What do you need help with?'></textarea><button onclick="this.textContent='Sent to Lucy ✓'">Send enquiry</button></section><section id="page-login" style="display:none"><h1>Client login</h1><p>Demo: <b>client@gmail.com</b> / <b>client</b></p><div id=box class=card><input id=e value=client@gmail.com><input id=p type=password value=client><button onclick="go()">Log in</button> <button onclick="box.style.display='none';su.style.display='block'">Create account</button><p id=m></p></div><div id=su class=card style=display:none><h3>Create account</h3><input id=n placeholder='Your name'><input placeholder=Email><input type=password placeholder='Create password'><select><option>Goal: Get stronger</option><option>Goal: Lose weight</option><option>Goal: Confidence</option></select><button onclick="show('dashboard')">Create & enter</button></div><script>function go(){if(e.value=='client@gmail.com'&&p.value=='client')show('dashboard');else m.textContent='Use demo login'}</script></section><section id="page-dashboard" style="display:none"><h1>Welcome back, Sarah 👋</h1><div class=grid><div class=card><h3>My bundle</h3><p>3 of 4 sessions left, renews 1 Jan</p><a class=btn href="#" onclick="show(\'bundles\');return false">Top up</a></div><div class=card><h3>Next session</h3><p>Saturday 09:00, Brighouse</p><a class=btn href="#" onclick="show(\'booking\');return false">Book another</a></div><div class=card><h3>Members first</h3><p>New slots open to you first.</p></div><div class=card><h3>Payments</h3><p>£160 on 1 Dec, next 1 Jan</p></div><div class=card><h3>My plan</h3><p>Training plan + check-ins</p></div><div class=card><h3>Profile</h3><p>Sarah • strength goal</p><a href="#" onclick="show(\'login\');return false">Log out</a></div></div></section><section id="page-admin" style="display:none"><h1>Lucy admin</h1><p>Demo: adim@gmail.com / admin, OTP 0000 in real version with phone code.</p><div class=grid><div class=card><h3>Today's bookings</h3><p>09:00 Sarah, 11:00 Emma, 17:30 last-minute open</p></div><div class=card><h3>Schedule</h3><p>Tap slots open/blocked, holidays, members-first window.</p><button onclick="this.textContent='Blocked ✓'">Block Sat 11:00</button></div><div class=card><h3>Clients & bundles</h3><p>See who bought, sessions left, payments.</p></div><div class=card><h3>Messages</h3><p>Automatic approval + reminders, enquiries to email.</p></div></div></section></main><footer>Lucy J Cook Fitness • <a href='#' onclick="show('admin');return false" style='color:#888'>Lucy admin</a></footer><script>function show(id){document.querySelectorAll('main>section').forEach(s=>s.style.display='none');document.getElementById('page-'+id).style.display='block';window.scrollTo(0,0)}</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Lucy J Cook Fitness</title>
+<style>
+body{margin:0;background:#0a0a0a;color:#fff;font-family:Arial,sans-serif}
+nav{position:sticky;top:0;background:#111;padding:14px 20px;display:flex;gap:16px;flex-wrap:wrap;align-items:center;z-index:5}
+nav a{color:#fff;text-decoration:none}
+nav b{margin-right:auto}
+.pink{background:#ff2e88;padding:10px 18px;border-radius:99px;font-weight:bold}
+main{max-width:1000px;margin:auto;padding:40px 20px}
+h1{font-size:52px}h1 span,h2 span{color:#ff2e88}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:#181818;border:1px solid #333;border-radius:20px;padding:22px}
+button,.btn{background:#ff2e88;color:#fff;border:0;padding:12px 22px;border-radius:99px;font-weight:bold;cursor:pointer;display:inline-block;text-decoration:none;font-size:16px}
+button:disabled{background:#555;cursor:default}
+input,select,textarea{width:100%;padding:13px;margin:6px 0 14px;border-radius:12px;border:1px solid #444;background:#1a1a1a;color:#fff;box-sizing:border-box;font-size:16px}
+footer{padding:30px;text-align:center;color:#aaa}
+.msg{background:#12351f;border:1px solid #2e7d4f;border-radius:14px;padding:14px 18px;margin:16px 0;display:none}
+</style>
+</head>
+<body>
+<nav>
+<b>LUCY J COOK FITNESS</b>
+<a href="#" onclick="show('index');return false">Home</a>
+<a href="#" onclick="show('prices');return false">Prices</a>
+<a href="#" onclick="show('booking');return false">Book online</a>
+<a href="#" onclick="show('bundles');return false">Bundles</a>
+<a href="#" onclick="show('quiz');return false">Find your bundle</a>
+<a href="#" onclick="show('enquiry');return false">Enquiry</a>
+<a class="pink" href="#" onclick="show('login');return false">Client Login</a>
+</nav>
+<main>
+
+<section id="page-index">
+<h1>Strong. Confident.<br><span>No judgement.</span></h1>
+<p>Personal training in Brighouse &amp; Aden, plus online coaching.</p>
+<p><a class="btn" href="#" onclick="show('booking');return false">Book online</a>
+<a class="btn" href="#" onclick="show('quiz');return false">Find your bundle</a></p>
+<div class="grid">
+<div class="card"><h3>1-to-1 PT</h3><p>£45 PAYG, £40/session on membership.</p><a href="#" onclick="show('prices');return false">See prices</a></div>
+<div class="card"><h3>Members first</h3><p>LJC members get new slots before public booking.</p><a href="#" onclick="show('login');return false">Client login</a></div>
+<div class="card"><h3>Online coaching</h3><p>£150/month, plan + check-ins.</p><a href="#" onclick="show('bundles');return false">Buy bundle</a></div>
+</div>
+<h2>Meet Lucy</h2>
+<p>Ex-RAF aircraft technician, rugby since 11, women’s strength coach.</p>
+</section>
+
+<section id="page-prices" style="display:none">
+<h1>Prices</h1>
+<div class="grid">
+<div class="card"><h3>PAYG</h3><p>£45</p><a class="btn" href="#" onclick="show('bundles');return false">Buy</a></div>
+<div class="card"><h3>Membership</h3><p>£40/session — 2, 4 or 6/month</p><a class="btn" href="#" onclick="show('bundles');return false">Buy bundle</a></div>
+<div class="card"><h3>Last-minute</h3><p>£40</p><a class="btn" href="#" onclick="show('booking');return false">Book</a></div>
+<div class="card"><h3>Training plan</h3><p>£50 upfront + £30/month</p><a class="btn" href="#" onclick="show('enquiry');return false">Enquire</a></div>
+<div class="card"><h3>Online coaching</h3><p>£150/month</p><a class="btn" href="#" onclick="show('bundles');return false">Start</a></div>
+</div>
+<p>Aden sessions +£5.</p>
+</section>
+
+<section id="page-booking" style="display:none">
+<h1>Book <span>online</span></h1>
+<p>Live availability. Booked slots disappear. Members see slots first.</p>
+<p id="bookingBalance"></p>
+<div class="msg" id="bookingMsg"></div>
+<label>Service</label>
+<select id="service"><option>PT session £45</option><option>Last-minute £40</option><option>Online coaching</option></select>
+<label>Location</label>
+<select id="location"><option>MP Fit Brighouse</option><option>Aden Fitness (+£5)</option><option>Online</option></select>
+<div class="grid">
+<div class="card">Sat 09:00<br><br><button class="slot" onclick="bookSlot(this,'Saturday 09:00')">Book</button></div>
+<div class="card">Sat 10:30 — Booked</div>
+<div class="card">Tue 17:30<br><br><button class="slot" onclick="bookSlot(this,'Tuesday 17:30')">Book</button></div>
+</div>
+</section>
+
+<section id="page-bundles" style="display:none">
+<h1>Buy bundles &amp; sessions</h1>
+<p id="bundleBalance"></p>
+<div class="msg" id="bundleMsg"></div>
+<div class="grid">
+<div class="card"><h3>PAYG</h3><p>1 session — £45</p><button onclick="buy(this,'PAYG session',45,1)">Buy</button></div>
+<div class="card"><h3>4 sessions / month</h3><p>£160 (£40/session)</p><button onclick="buy(this,'4-session bundle',160,4)">Buy bundle</button></div>
+<div class="card"><h3>Last-minute</h3><p>£40 today 17:30</p><button onclick="grabLastMinute(this)">Grab it</button></div>
+<div class="card"><h3>Online coaching</h3><p>£150/month</p><button onclick="buy(this,'Online coaching',150,0)">Start</button></div>
+</div>
+<p>Demo checkout: in the real website, card payment (Stripe) opens here, then sessions add to the client account automatically and Lucy gets notified.</p>
+<p><a class="btn" href="#" onclick="show('dashboard');return false">Go to my dashboard</a></p>
+</section>
+
+<section id="page-quiz" style="display:none">
+<h1>Find your bundle</h1>
+<label>1. What is your budget?</label>
+<select id="q1"><option>Under £100</option><option>£100–£200</option><option>£200+</option></select>
+<label>2. Where will you train?</label>
+<select id="q2"><option>MP Fit Brighouse</option><option>Aden Fitness</option><option>Online</option></select>
+<label>3. How advanced are you?</label>
+<select id="q3"><option>Beginner</option><option>Some experience</option><option>Advanced</option></select>
+<button onclick="quiz()">Show my bundle</button>
+<p id="out"></p>
+</section>
+
+<section id="page-enquiry" style="display:none">
+<h1>Send an enquiry</h1>
+<p>Goes to Lucy's email. She replies personally.</p>
+<div class="msg" id="enquiryMsg"></div>
+<input id="enqName" placeholder="Your name">
+<input id="enqEmail" placeholder="Email">
+<textarea id="enqText" placeholder="What do you need help with?"></textarea>
+<button onclick="sendEnquiry(this)">Send enquiry</button>
+</section>
+
+<section id="page-login" style="display:none">
+<h1>Client login</h1>
+<p>Demo: <b>client@gmail.com</b> / <b>client</b></p>
+<div id="box" class="card">
+<input id="e" value="client@gmail.com">
+<input id="p" type="password" value="client">
+<button onclick="go()">Log in</button>
+<button onclick="document.getElementById('box').style.display='none';document.getElementById('su').style.display='block'">Create account</button>
+<p id="m"></p>
+</div>
+<div id="su" class="card" style="display:none">
+<h3>Create account</h3>
+<input id="n" placeholder="Your name">
+<input id="suEmail" placeholder="Email">
+<input id="suPass" type="password" placeholder="Create password">
+<select id="suGoal"><option>Goal: Get stronger</option><option>Goal: Lose weight</option><option>Goal: Confidence</option></select>
+<button onclick="createAccount()">Create &amp; enter</button>
+<p id="suMsg"></p>
+</div>
+</section>
+
+<section id="page-dashboard" style="display:none">
+<h1 id="welcome">Welcome back, Sarah 👋</h1>
+<div class="msg" id="dashMsg"></div>
+<div class="grid">
+<div class="card"><h3>My bundle</h3><p id="sessionsLeft">3 sessions left</p><a class="btn" href="#" onclick="show('bundles');return false">Top up</a></div>
+<div class="card"><h3>Next session</h3><p id="nextSession">Saturday 09:00, Brighouse</p><a class="btn" href="#" onclick="show('booking');return false">Book another</a></div>
+<div class="card"><h3>Members first</h3><p>New slots open to you first.</p></div>
+<div class="card"><h3>Payments</h3><p id="payments">£160 on 1 Dec, next 1 Jan</p></div>
+<div class="card"><h3>My plan</h3><p id="myPlan">Training plan + check-ins</p></div>
+<div class="card"><h3>Profile</h3><p id="profile">Sarah • strength goal</p><a href="#" onclick="show('login');return false">Log out</a></div>
+</div>
+</section>
+
+<section id="page-admin" style="display:none">
+<h1>Lucy admin</h1>
+<p>Demo: adim@gmail.com / admin, OTP 0000 in real version with phone code.</p>
+<div class="grid">
+<div class="card"><h3>Today's bookings</h3><p id="adminBookings">09:00 Sarah, 11:00 Emma, 17:30 last-minute open</p></div>
+<div class="card"><h3>Schedule</h3><p>Tap slots open/blocked, holidays, members-first window.</p><button id="blockBtn" onclick="toggleBlock()">Block Sat 11:00</button></div>
+<div class="card"><h3>Clients &amp; bundles</h3><p id="adminClients">Sarah — 3 sessions left</p></div>
+<div class="card"><h3>Messages</h3><p>Automatic approval + reminders, enquiries to email.</p></div>
+</div>
+</section>
+
+</main>
+<footer>Lucy J Cook Fitness • <a href="#" onclick="show('admin');return false" style="color:#888">Lucy admin</a></footer>
+
+<script>
+var state = { name: 'Sarah', goal: 'strength goal', sessions: 3, payments: '£160 on 1 Dec, next 1 Jan' };
+
+function show(id){
+  document.querySelectorAll('main>section').forEach(function(s){ s.style.display='none'; });
+  document.getElementById('page-'+id).style.display='block';
+  refresh();
+  window.scrollTo(0,0);
+}
+function refresh(){
+  document.getElementById('sessionsLeft').textContent = state.sessions + (state.sessions===1 ? ' session' : ' sessions') + ' left';
+  document.getElementById('bundleBalance').textContent = 'You currently have ' + state.sessions + ' sessions left. Top up below — sessions add straight away.';
+  document.getElementById('bookingBalance').textContent = 'You have ' + state.sessions + ' sessions left. Booking uses 1 session.';
+  document.getElementById('payments').textContent = state.payments;
+  document.getElementById('welcome').textContent = 'Welcome back, ' + state.name + ' 👋';
+  document.getElementById('profile').textContent = state.name + ' • ' + state.goal;
+  document.getElementById('adminClients').textContent = state.name + ' — ' + state.sessions + ' sessions left';
+}
+function flash(id, text){
+  var el = document.getElementById(id);
+  el.textContent = text;
+  el.style.display = 'block';
+}
+function buy(btn, item, price, addSessions){
+  state.sessions += addSessions;
+  state.payments = '£' + price + ' today (' + item + '), before that: ' + state.payments;
+  if (item === 'Online coaching') {
+    document.getElementById('myPlan').textContent = 'Online coaching + check-ins (£150/month)';
+  }
+  btn.textContent = 'Paid ✓';
+  btn.disabled = true;
+  refresh();
+  var added = addSessions > 0 ? (' ' + addSessions + ' sessions added — you now have ' + state.sessions + ' sessions left.') : '';
+  flash('bundleMsg', '✅ ' + item + ' paid (£' + price + ').' + added + ' Lucy has been notified. Tap “Go to my dashboard” to see your new balance.');
+  flash('dashMsg', '✅ Top-up done: ' + item + ' (£' + price + '). You now have ' + state.sessions + ' sessions left.');
+}
+function grabLastMinute(btn){
+  btn.textContent = 'Booked ✓';
+  btn.disabled = true;
+  document.getElementById('nextSession').textContent = 'Today 17:30 (last-minute)';
+  flash('bundleMsg', '✅ Last-minute session booked for today 17:30 (£40). Confirmation sent.');
+}
+function bookSlot(btn, when){
+  if (state.sessions <= 0) {
+    flash('bookingMsg', 'No sessions left — top up first on the Bundles page.');
+    return;
+  }
+  state.sessions -= 1;
+  btn.textContent = 'Booked ✓';
+  btn.disabled = true;
+  document.getElementById('nextSession').textContent = when + ', ' + document.getElementById('location').value;
+  refresh();
+  flash('bookingMsg', '✅ Booked: ' + when + ' at ' + document.getElementById('location').value + '. 1 session used — ' + state.sessions + ' left. Confirmation and reminder will be sent automatically.');
+}
+function quiz(){
+  var budget = document.getElementById('q1').value;
+  var where = document.getElementById('q2').value;
+  var level = document.getElementById('q3').value;
+  var rec;
+  if (where === 'Online') rec = 'Online coaching (£150/month)';
+  else if (budget === 'Under £100') rec = 'PAYG (£45) or a last-minute session (£40)';
+  else if (budget === '£200+') rec = '6 sessions/month (£240)';
+  else rec = '4 sessions/month (£160)';
+  document.getElementById('out').innerHTML =
+    'Recommended for a ' + level.toLowerCase() + ' training at ' + where + ': <b>' + rec + '</b>. ' +
+    '<a href="#" onclick="show(\'bundles\');return false">See bundles</a> or ' +
+    '<a href="#" onclick="show(\'booking\');return false">book online</a>.';
+}
+function sendEnquiry(btn){
+  var name = document.getElementById('enqName').value.trim();
+  if (!name || !document.getElementById('enqEmail').value.trim()) {
+    flash('enquiryMsg', 'Please add your name and email so Lucy can reply.');
+    return;
+  }
+  btn.textContent = 'Sent to Lucy ✓';
+  btn.disabled = true;
+  flash('enquiryMsg', '✅ Thanks ' + name + ' — your enquiry has been sent to Lucy’s email. She replies personally.');
+}
+function go(){
+  if (document.getElementById('e').value === 'client@gmail.com' && document.getElementById('p').value === 'client') {
+    show('dashboard');
+  } else {
+    document.getElementById('m').textContent = 'Use demo login: client@gmail.com / client';
+  }
+}
+function createAccount(){
+  var name = document.getElementById('n').value.trim();
+  if (!name) {
+    document.getElementById('suMsg').textContent = 'Please enter your name.';
+    return;
+  }
+  state.name = name;
+  state.goal = document.getElementById('suGoal').value.replace('Goal: ','').toLowerCase() + ' goal';
+  state.sessions = 0;
+  state.payments = 'No payments yet — buy a bundle to start';
+  refresh();
+  flash('dashMsg', '✅ Account created. You have 0 sessions — tap Top up to buy your first bundle.');
+  show('dashboard');
+}
+function toggleBlock(){
+  var b = document.getElementById('blockBtn');
+  if (b.textContent.indexOf('Block') === 0) {
+    b.textContent = 'Open Sat 11:00';
+    flash('adminBookings', '09:00 Sarah, 11:00 Emma, Sat 11:00 blocked by Lucy');
+  } else {
+    b.textContent = 'Block Sat 11:00';
+    document.getElementById('adminBookings').textContent = '09:00 Sarah, 11:00 Emma, 17:30 last-minute open';
+  }
+}
+refresh();
+</script>
+<div id="confirmBox" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:999;padding:20px"><div style="max-width:480px;margin:60px auto;background:#181818;border:1px solid #ff2e88;border-radius:20px;padding:24px;color:#fff;font-family:Arial"><h2>Confirm booking</h2><p id="confirmSlot"></p><input id="bkName" placeholder="Your name" style="width:100%;padding:12px;margin:6px 0;border-radius:10px"><input id="bkEmail" placeholder="Email" style="width:100%;padding:12px;margin:6px 0;border-radius:10px"><input id="bkPhone" placeholder="Mobile for text confirmation" style="width:100%;padding:12px;margin:6px 0;border-radius:10px"><button onclick="confirmBooking()" style="background:#ff2e88;color:#fff;border:0;padding:12px 22px;border-radius:99px;font-weight:bold">Confirm booking</button> <button onclick="confirmBox.style.display='none'">Cancel</button><p id="confirmOut"></p></div></div>
+<script>let pendingSlot='',pendingBtn=null;
+document.addEventListener('click',e=>{if(e.target.tagName=='BUTTON'&&e.target.textContent.trim()=='Book'){pendingBtn=e.target;pendingSlot=e.target.parentElement.textContent.replace('Book','').trim();confirmSlot.textContent='Slot: '+pendingSlot+' — PT session, MP Fit Brighouse';confirmBox.style.display='block'}},true);
+function confirmBooking(){if(!bkName.value||!bkEmail.value||!bkPhone.value){confirmOut.textContent='Add name, email and mobile first';return}confirmOut.innerHTML='✅ Booked & confirmed, '+bkName.value+'!<br>📱 Text + email confirmation sent to you.<br>📧 Lucy notified by email + WhatsApp.<br>📅 Added to Lucy\'s calendar automatically.';if(pendingBtn){pendingBtn.textContent='Booked ✓';pendingBtn.disabled=true}setTimeout(()=>confirmBox.style.display='none',3500)}</script></body>
+</html>
