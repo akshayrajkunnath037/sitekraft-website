@@ -1060,7 +1060,7 @@ async function renderAdmin(){
                     var who=bk&&adminProfilesById[bk.client_id]?adminProfilesById[bk.client_id]:null;
                     return '<div class="adminslot"><b>'+esc(fmtTime(x.starts_at))+'</b><br><span style="color:'+col+'">'+st+'</span>'
                       +(who?'<br><b>'+esc(fmtMemberNo(who.member_number)+' '+(who.name||who.email||''))+'</b>':'')
-                      +(st==='Booked'?'':'<br><button onclick="openBooking()">Book</button><button class="dark" onclick="toggleSlotBlock(\''+esc(x.id)+'\','+(x.is_blocked?'false':'true')+')">'+(x.is_blocked?'Unblock':'Block')+'</button>')
+                      +(st==='Booked'?(bk?'<br><button class="dark" onclick="cancelBookingAdmin(\''+esc(bk.id)+'\')">Cancel booking</button>':''):'<br><button onclick="manualBook(\''+esc(x.id)+'\')">Book</button><button class="dark" onclick="toggleSlotBlock(\''+esc(x.id)+'\','+(x.is_blocked?'false':'true')+')">'+(x.is_blocked?'Unblock':'Block')+'</button>')
                       +'</div>';
                   }).join('')
                 +'</div>';
@@ -1073,8 +1073,8 @@ async function renderAdmin(){
     +(customers.length?'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Member</th><th>Sessions left</th><th>Delete</th></tr></thead><tbody>'
         +customers.map(function(p){
             return '<tr><td><b>'+esc(fmtMemberNo(p.member_number)+' '+(p.name||'—'))+'</b></td><td>'+esc(p.email||'')+'</td><td>'+esc(p.mobile||'—')+'</td>'
-              +'<td>'+(p.is_member?'<span class="badge b-conf">⭐ Member</span>':'<span class="badge b-pend">Non-member</span>')+'</td>'
-              +'<td>'+esc(p.sessions_remaining==null?0:p.sessions_remaining)+'</td>'
+              +'<td><button class="btn small '+(p.is_member?'':'dark')+'" onclick="toggleMember(\''+esc(p.id)+'\','+(p.is_member?'false':'true')+')">'+(p.is_member?'⭐ Member':'Non-member')+'</button></td>'
+              +'<td><button class="btn small dark" onclick="adjustSessions(\''+esc(p.id)+'\',-1)">−</button> '+esc(p.sessions_remaining==null?0:p.sessions_remaining)+' <button class="btn small" onclick="adjustSessions(\''+esc(p.id)+'\',1)">+</button></td>'
               +'<td><button class="btn small dark" onclick="deleteCustomer(\''+esc(p.id)+'\',\''+esc((p.name||'this member').replace(/'/g,''))+'\')">Delete</button></td></tr>';
           }).join('')
         +'</tbody></table></div>'
@@ -1124,6 +1124,37 @@ async function queueText(clientId,bookingId,mobile,kind,message,scheduledFor){
     scheduled_for:scheduledFor
   });
 }
+
+async function adjustSessions(id,delta){
+  var p=adminProfilesById[id]; if(!p)return;
+  var n=Math.max(0,(p.sessions_remaining||0)+delta);
+  var res=await sb.from('profiles').update({sessions_remaining:n}).eq('id',id);
+  if(res.error){toast('Failed: '+res.error.message);return}
+  toast('Sessions updated to '+n); renderAdmin();
+}
+async function toggleMember(id,val){
+  var res=await sb.from('profiles').update({is_member:val}).eq('id',id);
+  if(res.error){toast('Failed: '+res.error.message);return}
+  toast(val?'Marked as member':'Member removed'); renderAdmin();
+}
+async function manualBook(slotId){
+  var list=Object.values(adminProfilesById).filter(function(p){return p.role!=='admin'});
+  var txt=list.map(function(p){return fmtMemberNo(p.member_number)+' '+(p.name||p.email)}).join('\n');
+  var ans=prompt('Book this slot for which member? Type member number (e.g. 0001) or name:\n\n'+txt);
+  if(!ans)return;
+  ans=ans.trim().toLowerCase().replace('#','');
+  var client=list.filter(function(p){return String(p.member_number||'').padStart(4,'0')===ans.padStart(4,'0')||String(p.name||'').toLowerCase().indexOf(ans)>=0||String(p.email||'').toLowerCase()===ans})[0];
+  if(!client){toast('Member not found');return}
+  var slot=adminSlotsById[slotId];
+  var price=slot&&slot.gym==='Aden Fitwell'?50:45;
+  var res=await sb.from('bookings').insert({client_id:client.id,slot_id:slotId,status:'confirmed',price:price,decided_at:new Date().toISOString(),decided_by:currentUser.id});
+  if(res.error){toast('Book failed: '+res.error.message);return}
+  toast('Booked for '+(client.name||client.email)); renderAdmin();
+}
+async function cancelBookingAdmin(id){
+  if(!confirm('Cancel this booking? The slot will become Open again for others to book.'))return;
+  await adminBookingAction(id,'cancelled');
+}
 async function adminBookingAction(id,newStatus){
   if(!backendGuard(null))return;
   var b=adminBookingsById[id];if(!b){toast('Booking not found — refresh admin.');return}
@@ -1139,11 +1170,12 @@ async function adminBookingAction(id,newStatus){
   var date=fmtDate(slot.starts_at),time=fmtTime(slot.starts_at),gym=slot.gym||'';
   var message='';
   if(newStatus==='approved')message='Hi '+name+', Lucy approved your session on '+date+' at '+time+' at '+gym+' — £'+b.price+'. Lucy will message you to arrange payment. Your slot is held for you.';
+  if(newStatus==='cancelled')message='Hi '+name+', your session on '+date+' at '+time+' at '+gym+' has been cancelled. Please pick another slot on lucyjcookfitness.co.uk.';
   if(newStatus==='declined')message='Hi '+name+', sorry — Lucy can’t do '+date+' at '+time+' at '+gym+'. Please pick another slot on lucyjcookfitness.co.uk and she’ll sort you out.';
   if(newStatus==='confirmed')message='Hi '+name+', you are booked with Lucy J Cook Fitness on '+date+' at '+time+' at '+gym+'. See you there! Reply to this text if you need to change anything (24h notice please).';
   var textNote='';
   if(client.mobile){
-    var sms=await queueText(b.client_id,b.id,client.mobile,newStatus,message,new Date().toISOString());
+    var sms=await queueText(b.client_id,b.id,client.mobile,newStatus==='cancelled'?'declined':newStatus,message,new Date().toISOString());
     if(sms.error)textNote=' Booking updated, but the text could not be queued: '+sms.error.message;
     else textNote=' Text queued for '+client.mobile+'.';
     if(newStatus==='confirmed'&&slot.starts_at){
@@ -1156,7 +1188,7 @@ async function adminBookingAction(id,newStatus){
   }else{
     textNote=' No mobile on file, so no text was queued.';
   }
-  var verb=newStatus==='approved'?'Approved':newStatus==='declined'?'Declined':'Confirmed';
+  var verb=newStatus==='approved'?'Approved':newStatus==='declined'?'Declined':newStatus==='cancelled'?'Cancelled — slot open again':'Confirmed';
   toast(verb+' ✅'+textNote);
   renderAdmin();
 }
