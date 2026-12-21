@@ -303,6 +303,14 @@ StdXEs8vLysXP41kx65dW0UsMErJDMMSR54YZq4l1HLGrqeo6elEI2CcuYTZlqh1CXy0EYPXk1OkoyTn
  <button class="btn dark" onclick="closeModal('addcustomer')">Cancel</button>
 </div></div></div>
 <div class="modal" id="modal-contact"><div class="mbox"><h3 id="contactTitle">Contact customer</h3><div id="contactBody"></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="btn dark" onclick="closeModal('contact')">Close</button></div></div></div>
+<div class="modal" id="modal-notes"><div class="mbox"><h3 id="notesTitle">Reference notes</h3>
+<p class="sub">Private notes for Lucy only — e.g. goals, injuries, payment reference.</p>
+<textarea id="notesText" rows="6" placeholder="Add reference notes…" style="width:100%"></textarea>
+<div class="err" id="notesErr"></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+ <button class="btn" onclick="saveNotes()">Save notes</button>
+ <button class="btn dark" onclick="closeModal('notes')">Cancel</button>
+</div></div></div>
 <div class="modal" id="modal-book"><div class="mbox"><h3>Request this session?</h3><div id="bookConfirmBody"></div><div class="err" id="bookErr"></div>
  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
   <button class="btn" id="confirmBookBtn" data-backend onclick="confirmBooking()">Send request to Lucy →</button>
@@ -1202,12 +1210,13 @@ async function renderAdmin(){
 
   h+='<div class="panel adminsec" data-sec="customers" style="display:none"><h3>👥 All customers ('+customers.length+')</h3>'
     +'<button class="btn small" style="margin-bottom:12px" onclick="openAddCustomer()">+ Add customer</button>'
-    +(customers.length?'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Member</th><th>Sessions left</th><th>Contact</th><th>Delete</th></tr></thead><tbody>'
+    +(customers.length?'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Member</th><th>Sessions left</th><th>Contact</th><th>Notes</th><th>Delete</th></tr></thead><tbody>'
         +customers.map(function(p){
-            return '<tr><td><b>'+esc(fmtMemberNo(p.member_number)+' '+(p.name||'—'))+'</b></td><td>'+esc(p.email||'')+'</td><td>'+esc(p.mobile||'—')+'</td>'
+            return '<tr><td><b>'+esc(fmtMemberNo(p.member_number)+' '+(p.name||'—'))+'</b>'+(p.notes?'<br><small class="note" title="'+esc(p.notes)+'">📝 '+esc(p.notes.length>60?p.notes.slice(0,60)+'…':p.notes)+'</small>':'')+'</td><td>'+esc(p.email||'')+'</td><td>'+esc(p.mobile||'—')+'</td>'
               +'<td><button class="btn small '+(p.is_member?'':'dark')+'" onclick="toggleMember(\''+esc(p.id)+'\','+(p.is_member?'false':'true')+')">'+(p.is_member?'⭐ Member':'Non-member')+'</button></td>'
               +'<td><button class="btn small dark" onclick="adjustSessions(\''+esc(p.id)+'\',-1)">−</button> '+esc(p.sessions_remaining==null?0:p.sessions_remaining)+' <button class="btn small" onclick="adjustSessions(\''+esc(p.id)+'\',1)">+</button></td>'
               +'<td>'+contactButtons(p,contactMsg(p))+'</td>'
+              +'<td><button class="btn small '+(p.notes?'':'dark')+'" onclick="openNotes(\''+esc(p.id)+'\')">Notes'+(p.notes?' •':'')+'</button></td>'
               +'<td><button class="btn small dark" onclick="deleteCustomer(\''+esc(p.id)+'\',\''+esc((p.name||'this member').replace(/'/g,''))+'\')">Delete</button></td></tr>';
           }).join('')
         +'</tbody></table></div>'
@@ -1314,6 +1323,27 @@ async function toggleMember(id,val){
   if(res.error){toast('Failed: '+res.error.message);return}
   toast(val?'Marked as member':'Member removed'); renderAdmin();
 }
+var notesCustomerId=null;
+function openNotes(id){
+  var p=adminProfilesById[id]; if(!p)return;
+  notesCustomerId=id;
+  el('notesTitle').textContent='Reference notes — '+fmtMemberNo(p.member_number)+' '+(p.name||p.email||'');
+  el('notesText').value=p.notes||'';
+  el('notesErr').textContent='';
+  openModal('notes');
+  setTimeout(function(){el('notesText').focus()},50);
+}
+async function saveNotes(){
+  var p=adminProfilesById[notesCustomerId]; if(!p)return;
+  if(!backendGuard(el('notesErr')))return;
+  var notes=el('notesText').value.trim()||null;
+  var res=await sb.from(p.is_manual?'manual_customers':'profiles').update({notes:notes}).eq('id',notesCustomerId);
+  if(res.error){el('notesErr').textContent='Could not save notes: '+res.error.message;return}
+  p.notes=notes;
+  closeModal('notes');
+  toast('Notes saved ✅');
+  renderAdmin();
+}
 var manualSlotId=null;
 function manualBook(slotId){
   manualSlotId=slotId;
@@ -1361,6 +1391,7 @@ async function cancelBookingAdmin(id){
   await adminBookingAction(id,'cancelled');
 }
 async function adminBookingAction(id,newStatus){
+  if(newStatus==='confirmed'&&!confirm('Payment received?\n\nTap OK only if Lucy has received payment for this booking.'))return;
   if(!backendGuard(null))return;
   var b=adminBookingsById[id];if(!b){toast('Booking not found — refresh admin.');return}
   var client=bookingClient(b)||{};
@@ -1399,6 +1430,7 @@ async function adminBookingAction(id,newStatus){
   if(newStatus==='approved')openContactModal('',id);
 }
 async function confirmBundleRequest(id){
+  if(!confirm('Payment received?\n\nTap OK only if Lucy has received payment for this bundle. Sessions will be added.'))return;
   if(!backendGuard(null))return;
   var res=await sb.rpc('confirm_bundle_request',{p_request_id:id});
   if(res.error){toast('Could not confirm bundle: '+res.error.message);return}
