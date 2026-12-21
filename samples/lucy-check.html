@@ -235,6 +235,17 @@ StdXEs8vLysXP41kx65dW0UsMErJDMMSR54YZq4l1HLGrqeo6elEI2CcuYTZlqh1CXy0EYPXk1OkoyTn
    <button class="btn" data-backend>Save new password</button>
   </form>
  </div>
+ <div id="auth-changepw" class="panel" style="display:none">
+  <h3>Change your password</h3>
+  <p class="sub">Lucy set up your account with a temporary password. Please choose your own password to continue.</p>
+  <form onsubmit="changeTempPassword(event)">
+   <div><label>Current password</label><input id="chCurrent" type="password" required placeholder="0000"></div>
+   <div><label>New password</label><input id="chNew" type="password" required minlength="6"></div>
+   <div><label>Confirm new password</label><input id="chConfirm" type="password" required minlength="6"></div>
+   <div class="err" id="chErr"></div>
+   <button class="btn" data-backend>Change password and continue →</button>
+  </form>
+ </div>
 </div></div>
 
 <!-- BOOKING -->
@@ -291,11 +302,12 @@ StdXEs8vLysXP41kx65dW0UsMErJDMMSR54YZq4l1HLGrqeo6elEI2CcuYTZlqh1CXy0EYPXk1OkoyTn
 <div id="manualResults" style="margin-top:10px;max-height:320px;overflow:auto"></div>
 <button class="btn dark" onclick="closeModal('manual')">Cancel</button></div></div>
 <div class="modal" id="modal-addcustomer"><div class="mbox"><h3>Add customer manually</h3>
-<p class="sub">For clients who have not signed up online. They get the next member number automatically.</p>
+<p class="sub">For clients who have not signed up online. They get the next member number automatically and can sign in straight away.</p>
 <label>Full name *</label><input id="acName" placeholder="Full name" style="width:100%">
 <label>Email *</label><input id="acEmail" type="email" placeholder="Email" style="width:100%">
 <label>Mobile *</label><input id="acMobile" type="tel" placeholder="Mobile number" style="width:100%">
 <label>Instagram username (optional)</label><input id="acInstagram" placeholder="@username" style="width:100%">
+<label>Default password</label><input id="acPassword" value="0000" style="width:100%"><p class="note">Customer signs in with email + this password, and must change it on first sign-in.</p>
 <label>Sessions left</label><input id="acSessions" type="number" min="0" step="1" value="0" style="width:100%">
 <div class="err" id="acErr"></div>
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
@@ -354,6 +366,7 @@ function el(id){return document.getElementById(id)}
 function toast(m){var t=el('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none'},4200)}
 function show(v){
   if(v==='booking'&&!currentUser)v='auth';
+  if((v==='booking'||v==='account')&&currentProfile&&currentProfile.must_change_password){showChangePassword();return}
   document.querySelectorAll('.view').forEach(function(x){x.classList.remove('on')});
   el('view-'+v).classList.add('on');document.body.classList.toggle('adminview',v==='admin');window.scrollTo(0,0);renderNav();
   if(v==='booking')renderSlots();
@@ -610,12 +623,14 @@ function authTab(t){
   });
   el('auth-complete').style.display='none';
   el('auth-recovery').style.display='none';
+  el('auth-changepw').style.display='none';
   el('authTabs').style.display='flex';
 }
 function showOnlyAuthPanel(id){
   ['signin','create','forgot'].forEach(function(x){el('auth-'+x).style.display='none'});
   el('auth-complete').style.display=id==='auth-complete'?'block':'none';
   el('auth-recovery').style.display=id==='auth-recovery'?'block':'none';
+  el('auth-changepw').style.display=id==='auth-changepw'?'block':'none';
   el('authTabs').style.display='none';
   show('auth');
 }
@@ -667,8 +682,34 @@ async function saveProfileFields(fields){
   if(!up.error&&up.data)currentProfile=up.data;
   return up;
 }
+function mustChangePassword(){return !!(currentProfile&&currentProfile.must_change_password)}
+function showChangePassword(){
+  el('chCurrent').value='';el('chNew').value='';el('chConfirm').value='';el('chErr').textContent='';
+  showOnlyAuthPanel('auth-changepw');
+}
+async function changeTempPassword(e){
+  e.preventDefault();
+  var err=el('chErr');err.textContent='';
+  var cur=el('chCurrent').value,nw=el('chNew').value,cf=el('chConfirm').value;
+  if(nw.length<6){err.textContent='New password must be at least 6 characters.';return}
+  if(nw!==cf){err.textContent='New passwords do not match.';return}
+  if(nw===cur){err.textContent='Choose a different password from the temporary one.';return}
+  var btn=submitBtn(e.target);setBusy(btn,true,'Changing…');
+  suppressAutoRoute=true;
+  var verify=await sb.auth.signInWithPassword({email:currentUser.email,password:cur});
+  if(verify.error){suppressAutoRoute=false;setBusy(btn,false);err.textContent='Current password is wrong.';return}
+  currentUser=verify.data.user;
+  var up=await sb.auth.updateUser({password:nw});
+  suppressAutoRoute=false;setBusy(btn,false);
+  if(up.error){err.textContent=up.error.message;return}
+  await saveProfileFields({must_change_password:false});
+  if(currentProfile)currentProfile.must_change_password=false;
+  toast('Password changed ✅');
+  routeAfterAuth();
+}
 function routeAfterAuth(){
   renderNav();prefillEnquiry();
+  if(mustChangePassword()){showChangePassword();return}
   if(profileIncomplete()){showCompletion();return}
   if(isAdmin())show('admin');else show('account');
 }
@@ -1099,26 +1140,41 @@ function quizSummary(q){
 
 function openAddCustomer(){
   el('acName').value='';el('acEmail').value='';el('acMobile').value='';el('acInstagram').value='';
-  el('acSessions').value='0';el('acErr').textContent='';
+  el('acSessions').value='0';el('acPassword').value='0000';el('acErr').textContent='';
   openModal('addcustomer');
   setTimeout(function(){el('acName').focus()},50);
 }
 async function addCustomerSubmit(){
-  var name=el('acName').value.trim(),email=el('acEmail').value.trim(),mobile=el('acMobile').value.trim();
+  var name=el('acName').value.trim(),email=el('acEmail').value.trim().toLowerCase(),mobile=el('acMobile').value.trim();
   var sessions=parseInt(el('acSessions').value,10);
   if(isNaN(sessions)||sessions<0)sessions=0;
+  var password=el('acPassword').value||'0000';
   var err=el('acErr');
   if(!name){err.textContent='Full name is required.';return}
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){err.textContent='Enter a valid email.';return}
   if(mobile.replace(/[^0-9]/g,'').length<7){err.textContent='Enter a valid mobile number.';return}
+  if(password.length<4){err.textContent='Default password must be at least 4 characters.';return}
   err.textContent='';
-  var row={name:name,email:email,mobile:mobile,is_member:true,sessions_remaining:sessions};
-  var insta=cleanInstagram(el('acInstagram').value);
-  if(insta)row.instagram=insta;
-  var res=await sb.from('manual_customers').insert(row).select().single();
+  var res=await sb.rpc('create_manual_customer',{
+    p_name:name,p_email:email,p_mobile:mobile,
+    p_instagram:cleanInstagram(el('acInstagram').value)||null,
+    p_sessions:sessions,p_password:password
+  });
   if(res.error){err.textContent='Could not add customer: '+res.error.message;return}
   closeModal('addcustomer');
-  toast('Customer added: '+fmtMemberNo(res.data&&res.data.member_number)+' '+name);
+  toast('Customer added: '+fmtMemberNo(res.data)+' '+name+' — sign in with '+email+' / temporary password');
+  renderAdmin();
+}
+async function setCustomerPassword(id){
+  var p=adminProfilesById[id];if(!p)return;
+  var pw=prompt('Set temporary password for '+(p.name||p.email)+'\nThey must change it on next sign-in.','0000');
+  if(pw===null)return;
+  if(pw.length<4){toast('Password must be at least 4 characters');return}
+  var res=p.is_manual
+    ?await sb.rpc('claim_manual_customer',{p_manual_id:id,p_password:pw})
+    :await sb.rpc('set_customer_password',{p_customer_id:id,p_password:pw});
+  if(res.error){toast('Could not set password: '+res.error.message);return}
+  toast('Temporary password set for '+(p.name||p.email)+' ✅');
   renderAdmin();
 }
 
@@ -1264,14 +1320,14 @@ async function renderAdmin(){
   h+='<div class="panel adminsec" data-sec="customers" style="display:none"><h3>👥 All customers ('+customers.length+')</h3>'
     +'<p class="note" style="margin:0 0 10px">⭐ Priority member = session balance &gt; 0 (books 14 days ahead). Priority comes from balance, not the Member toggle.</p>'
     +'<button class="btn small" style="margin-bottom:12px" onclick="openAddCustomer()">+ Add customer</button>'
-    +(customers.length?'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Member</th><th>Sessions left</th><th>Contact</th><th>Notes</th><th>Delete</th></tr></thead><tbody>'
+    +(customers.length?'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Member</th><th>Sessions left</th><th>Contact</th><th>Notes</th><th>Password / Delete</th></tr></thead><tbody>'
         +customers.map(function(p){
             return '<tr><td><b>'+esc(fmtMemberNo(p.member_number)+' '+(p.name||'—'))+'</b>'+(p.notes?'<br><small class="note" title="'+esc(p.notes)+'">📝 '+esc(p.notes.length>60?p.notes.slice(0,60)+'…':p.notes)+'</small>':'')+'</td><td>'+esc(p.email||'')+'</td><td>'+esc(p.mobile||'—')+'</td>'
               +'<td><button class="btn small '+(p.is_member?'':'dark')+'" onclick="toggleMember(\''+esc(p.id)+'\','+(p.is_member?'false':'true')+')">'+(p.is_member?'Member':'Non-member')+'</button>'+(isPriorityMember(p)?'<br><span class="badge b-conf">⭐ Priority member</span>':'')+'</td>'
               +'<td><button class="btn small dark" onclick="adjustSessions(\''+esc(p.id)+'\',-1)">−</button> '+esc(p.sessions_remaining==null?0:p.sessions_remaining)+' <button class="btn small" onclick="adjustSessions(\''+esc(p.id)+'\',1)">+</button></td>'
               +'<td>'+contactButtons(p,contactMsg(p))+'</td>'
               +'<td><button class="btn small '+(p.notes?'':'dark')+'" onclick="openNotes(\''+esc(p.id)+'\')">Notes'+(p.notes?' •':'')+'</button></td>'
-              +'<td><button class="btn small dark" onclick="deleteCustomer(\''+esc(p.id)+'\',\''+esc((p.name||'this member').replace(/'/g,''))+'\')">Delete</button></td></tr>';
+              +'<td><button class="btn small dark" onclick="setCustomerPassword(\''+esc(p.id)+'\')">Set password</button> <button class="btn small dark" onclick="deleteCustomer(\''+esc(p.id)+'\',\''+esc((p.name||'this member').replace(/'/g,''))+'\')">Delete</button></td></tr>';
           }).join('')
         +'</tbody></table></div>'
       :'<p class="sub">No customers yet. New accounts will appear here as soon as people sign up.</p>')
@@ -1562,6 +1618,7 @@ async function handleAuthEvent(event,session){
     currentUser=session.user;
     await loadProfile();renderNav();prefillEnquiry();
     if(suppressAutoRoute)return;
+    if(mustChangePassword()){showChangePassword();return}
     if(profileIncomplete()){showCompletion();return}
     if(el('view-auth').classList.contains('on'))routeAfterAuth();
   }
@@ -1580,6 +1637,7 @@ async function init(){
     currentUser=session.user;
     await loadProfile();renderNav();prefillEnquiry();
     if(location.hash.indexOf('type=recovery')>=0){showRecovery();return}
+    if(mustChangePassword()){showChangePassword();return}
     if(profileIncomplete()){showCompletion();return}
     if(location.hash.indexOf('access_token')>=0)routeAfterAuth();
     else if(location.hash==='#admin'){if(isAdmin())show('admin');else{show('auth');authTab('signin');toast('Sign in with the admin email to open admin.')}}
