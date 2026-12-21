@@ -289,6 +289,18 @@ StdXEs8vLysXP41kx65dW0UsMErJDMMSR54YZq4l1HLGrqeo6elEI2CcuYTZlqh1CXy0EYPXk1OkoyTn
 <input id="manualSearch" placeholder="Type name, e.g. aks" oninput="manualSuggest()" style="width:100%">
 <div id="manualResults" style="margin-top:10px;max-height:320px;overflow:auto"></div>
 <button class="btn dark" onclick="closeModal('manual')">Cancel</button></div></div>
+<div class="modal" id="modal-addcustomer"><div class="mbox"><h3>Add customer manually</h3>
+<p class="sub">For clients who have not signed up online. They get the next member number automatically.</p>
+<label>Full name *</label><input id="acName" placeholder="Full name" style="width:100%">
+<label>Email *</label><input id="acEmail" type="email" placeholder="Email" style="width:100%">
+<label>Mobile *</label><input id="acMobile" type="tel" placeholder="Mobile number" style="width:100%">
+<label class="check"><input type="checkbox" id="acMember"> <span>Member (priority booking)</span></label>
+<label>Sessions left</label><input id="acSessions" type="number" min="0" step="1" value="0" style="width:100%">
+<div class="err" id="acErr"></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+ <button class="btn" onclick="addCustomerSubmit()">Add customer</button>
+ <button class="btn dark" onclick="closeModal('addcustomer')">Cancel</button>
+</div></div></div>
 <div class="modal" id="modal-book"><div class="mbox"><h3>Request this session?</h3><div id="bookConfirmBody"></div><div class="err" id="bookErr"></div>
  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
   <button class="btn" id="confirmBookBtn" data-backend onclick="confirmBooking()">Send request to Lucy →</button>
@@ -950,9 +962,35 @@ function quizSummary(q){
   return '£'+(q.budget||'?')+' · '+(q.where||'')+' · '+(q.exp||'')+' · '+(q.goal||'');
 }
 
+function openAddCustomer(){
+  el('acName').value='';el('acEmail').value='';el('acMobile').value='';
+  el('acMember').checked=false;el('acSessions').value='0';el('acErr').textContent='';
+  openModal('addcustomer');
+  setTimeout(function(){el('acName').focus()},50);
+}
+async function addCustomerSubmit(){
+  var name=el('acName').value.trim(),email=el('acEmail').value.trim(),mobile=el('acMobile').value.trim();
+  var sessions=parseInt(el('acSessions').value,10);
+  if(isNaN(sessions)||sessions<0)sessions=0;
+  var err=el('acErr');
+  if(!name){err.textContent='Full name is required.';return}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){err.textContent='Enter a valid email.';return}
+  if(mobile.replace(/[^0-9]/g,'').length<7){err.textContent='Enter a valid mobile number.';return}
+  err.textContent='';
+  var res=await sb.from('manual_customers').insert({
+    name:name,email:email,mobile:mobile,
+    is_member:el('acMember').checked,sessions_remaining:sessions
+  }).select().single();
+  if(res.error){err.textContent='Could not add customer: '+res.error.message;return}
+  closeModal('addcustomer');
+  toast('Customer added: '+fmtMemberNo(res.data&&res.data.member_number)+' '+name);
+  renderAdmin();
+}
+
 async function deleteCustomer(id,name){
   if(!confirm('Are you sure you want to delete '+name+'?\n\nThis removes the member, their bookings and bundle requests. This cannot be undone.'))return;
-  var res=await sb.rpc('delete_customer',{p_customer_id:id});
+  var p=adminProfilesById[id];
+  var res=(p&&p.is_manual)?await sb.from('manual_customers').delete().eq('id',id):await sb.rpc('delete_customer',{p_customer_id:id});
   if(res.error){toast('Delete failed: '+res.error.message);return}
   toast('Member deleted ✅');
   renderAdmin();
@@ -982,18 +1020,23 @@ async function renderAdmin(){
     sb.from('bookings').select('*, slots(starts_at,ends_at,gym,session_type)').order('created_at',{ascending:false}),
     sb.from('bundle_requests').select('*').order('created_at',{ascending:false}),
     sb.from('slot_availability').select('*').gte('starts_at',now.toISOString()).lte('starts_at',until14.toISOString()).order('starts_at',{ascending:true}),
-    sb.from('enquiries').select('*').order('created_at',{ascending:false})
+    sb.from('enquiries').select('*').order('created_at',{ascending:false}),
+    sb.from('manual_customers').select('*').order('member_number',{ascending:true})
   ]);
-  var pRes=results[0],bRes=results[1],rRes=results[2],sRes=results[3],eRes=results[4];
+  var pRes=results[0],bRes=results[1],rRes=results[2],sRes=results[3],eRes=results[4],mRes=results[5]||{};
   var errors=[];
   [['customers',pRes],['bookings',bRes],['bundle requests',rRes],['slots',sRes],['enquiries',eRes]].forEach(function(pair){
     if(pair[1].error)errors.push(pair[0]+': '+pair[1].error.message);
   });
   var profiles=pRes.data||[],bookings=bRes.data||[],bundleReqs=rRes.data||[],slots=sRes.data||[],enquiries=eRes.data||[];
+  var manualCustomers=(mRes.error?[]:(mRes.data||[])).map(function(p){p.is_manual=true;p.role='client';return p});
   adminProfilesById={};profiles.forEach(function(p){adminProfilesById[p.id]=p});
+  manualCustomers.forEach(function(p){adminProfilesById[p.id]=p});
   adminBookingsById={};bookings.forEach(function(b){adminBookingsById[b.id]=b});
   adminSlotsById={};slots.forEach(function(s){adminSlotsById[s.id]=s});
-  var customers=profiles.filter(function(p){return p.role!=='admin'&&String(p.email||'').toLowerCase()!==ADMIN_EMAIL});
+  var customers=profiles.filter(function(p){return p.role!=='admin'&&String(p.email||'').toLowerCase()!==ADMIN_EMAIL})
+    .concat(manualCustomers)
+    .sort(function(a,b){return (a.member_number||999999)-(b.member_number||999999)});
   var members=customers.filter(function(p){return p.is_member}).length;
   var pendingCount=bookings.filter(function(b){return b.status==='pending'}).length;
   var in7=now.getTime()+7*24*60*60*1000;
@@ -1075,6 +1118,7 @@ async function renderAdmin(){
     +'</div>';
 
   h+='<div class="panel adminsec" data-sec="customers" style="display:none"><h3>👥 All customers ('+customers.length+')</h3>'
+    +'<button class="btn small" style="margin-bottom:12px" onclick="openAddCustomer()">+ Add customer</button>'
     +(customers.length?'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Member</th><th>Sessions left</th><th>Delete</th></tr></thead><tbody>'
         +customers.map(function(p){
             return '<tr><td><b>'+esc(fmtMemberNo(p.member_number)+' '+(p.name||'—'))+'</b></td><td>'+esc(p.email||'')+'</td><td>'+esc(p.mobile||'—')+'</td>'
@@ -1133,12 +1177,13 @@ async function queueText(clientId,bookingId,mobile,kind,message,scheduledFor){
 async function adjustSessions(id,delta){
   var p=adminProfilesById[id]; if(!p)return;
   var n=Math.max(0,(p.sessions_remaining||0)+delta);
-  var res=await sb.from('profiles').update({sessions_remaining:n}).eq('id',id);
+  var res=await sb.from(p.is_manual?'manual_customers':'profiles').update({sessions_remaining:n}).eq('id',id);
   if(res.error){toast('Failed: '+res.error.message);return}
   toast('Sessions updated to '+n); renderAdmin();
 }
 async function toggleMember(id,val){
-  var res=await sb.from('profiles').update({is_member:val}).eq('id',id);
+  var p=adminProfilesById[id];
+  var res=await sb.from(p&&p.is_manual?'manual_customers':'profiles').update({is_member:val}).eq('id',id);
   if(res.error){toast('Failed: '+res.error.message);return}
   toast(val?'Marked as member':'Member removed'); renderAdmin();
 }
@@ -1175,7 +1220,9 @@ async function manualInsert(payload,label){
 }
 function manualBookMember(id){
   var p=adminProfilesById[id];
-  manualInsert({client_id:id},fmtMemberNo(p.member_number)+' '+(p.name||p.email));
+  var label=fmtMemberNo(p.member_number)+' '+(p.name||p.email);
+  if(p.is_manual)manualInsert({client_id:null,manual_customer_id:id,guest_name:label},label);
+  else manualInsert({client_id:id},label);
 }
 function manualBookGuest(){
   var name=el('manualSearch').value.trim();
