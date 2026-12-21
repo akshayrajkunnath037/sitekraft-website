@@ -393,7 +393,7 @@ function priceForSlot(slot){
   var type=String(slot.session_type||'').toLowerCase();
   var price;
   if(type.indexOf('last-minute')>=0||type.indexOf('last minute')>=0)price=40;
-  else price=isMember()?40:45;
+  else price=45; // single session booking
   if(slot.gym==='Aden Fitwell')price+=5;
   return price;
 }
