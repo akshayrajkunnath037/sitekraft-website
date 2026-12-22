@@ -1192,6 +1192,13 @@ function adminTab(name){window._adminTab=name;
     el.style.display=(el.dataset.sec===name?'':'none')});
   document.querySelectorAll('.admintab').forEach(function(el){el.style.opacity=(el.dataset.tab===name?'1':'.55')});
 }
+function statClick(kind){
+  if(kind==='customers'){window._custFilter='all';renderAdmin().then(function(){adminTab('customers')});}
+  else if(kind==='priority'){window._custFilter='priority';renderAdmin().then(function(){adminTab('customers')});}
+  else if(kind==='pending'){adminTab('bookings');}
+  else if(kind==='confirmed'){window._slotsBack=false;renderAdmin().then(function(){adminTab('slots')});}
+}
+function clearCustFilter(){window._custFilter='all';renderAdmin().then(function(){adminTab('customers')});}
 async function renderAdmin(){
   var box=el('adminBody');
   if(!BACKEND_READY){
@@ -1243,10 +1250,10 @@ async function renderAdmin(){
   var h='';
   if(errors.length)h+='<div class="panel"><p class="err">Some admin details could not load — '+esc(errors.join(' · '))+'</p><button class="btn small" onclick="renderAdmin()">Try again</button></div>';
   h+='<div class="stats">'
-    +'<div class="statcard"><div class="stat">'+customers.length+'</div><span class="note">Total customers</span></div>'
-    +'<div class="statcard"><div class="stat">'+members+'</div><span class="note">Priority members</span></div>'
-    +'<div class="statcard"><div class="stat">'+pendingCount+'</div><span class="note">Pending bookings</span></div>'
-    +'<div class="statcard"><div class="stat">'+confirmed7+'</div><span class="note">Confirmed next 7 days</span></div>'
+    +'<div class="statcard" style="cursor:pointer" title="See all customers" onclick="statClick(\'customers\')"><div class="stat">'+customers.length+'</div><span class="note">Total customers</span></div>'
+    +'<div class="statcard" style="cursor:pointer" title="See priority members (session balance)" onclick="statClick(\'priority\')"><div class="stat">'+members+'</div><span class="note">Priority members</span></div>'
+    +'<div class="statcard" style="cursor:pointer" title="See pending bookings" onclick="statClick(\'pending\')"><div class="stat">'+pendingCount+'</div><span class="note">Pending bookings</span></div>'
+    +'<div class="statcard" style="cursor:pointer" title="See confirmed bookings in slots" onclick="statClick(\'confirmed\')"><div class="stat">'+confirmed7+'</div><span class="note">Confirmed next 7 days</span></div>'
     +'</div>';
   h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0">'
     +[['bookings','⏳ Pending actions'],['slots','🗓️ Slots'],['customers','👥 Customers']].map(function(t){
@@ -1317,11 +1324,14 @@ async function renderAdmin(){
       }).join(''))
     +'</div>';
 
-  h+='<div class="panel adminsec" data-sec="customers" style="display:none"><h3>👥 All customers ('+customers.length+')</h3>'
+  var custFilter=window._custFilter||'all';
+  var shownCustomers=custFilter==='priority'?customers.filter(function(p){return isPriorityMember(p)}):customers;
+  h+='<div class="panel adminsec" data-sec="customers" style="display:none"><h3>'+(custFilter==='priority'?'⭐ Priority members':'👥 All customers')+' ('+shownCustomers.length+')</h3>'
     +'<p class="note" style="margin:0 0 10px">⭐ Priority member = session balance &gt; 0 (books 14 days ahead). Priority comes from balance, not the Member toggle.</p>'
+    +(custFilter==='priority'?'<p class="sub">Showing only priority members (session balance &gt; 0). <button class="btn small dark" onclick="clearCustFilter()">Show all</button></p>':'')
     +'<button class="btn small" style="margin-bottom:12px" onclick="openAddCustomer()">+ Add customer</button>'
-    +(customers.length?'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Member</th><th>Sessions left</th><th>Contact</th><th>Notes</th><th>Password / Delete</th></tr></thead><tbody>'
-        +customers.map(function(p){
+    +(shownCustomers.length?'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Member</th><th>Sessions left</th><th>Contact</th><th>Notes</th><th>Password / Delete</th></tr></thead><tbody>'
+         +shownCustomers.map(function(p){
             return '<tr><td><b>'+esc(fmtMemberNo(p.member_number)+' '+(p.name||'—'))+'</b>'+(p.notes?'<br><small class="note" title="'+esc(p.notes)+'">📝 '+esc(p.notes.length>60?p.notes.slice(0,60)+'…':p.notes)+'</small>':'')+'</td><td>'+esc(p.email||'')+'</td><td>'+esc(p.mobile||'—')+'</td>'
               +'<td><button class="btn small '+(p.is_member?'':'dark')+'" onclick="toggleMember(\''+esc(p.id)+'\','+(p.is_member?'false':'true')+')">'+(p.is_member?'Member':'Non-member')+'</button>'+(isPriorityMember(p)?'<br><span class="badge b-conf">⭐ Priority member</span>':'')+'</td>'
               +'<td><button class="btn small dark" onclick="adjustSessions(\''+esc(p.id)+'\',-1)">−</button> '+esc(p.sessions_remaining==null?0:p.sessions_remaining)+' <button class="btn small" onclick="adjustSessions(\''+esc(p.id)+'\',1)">+</button></td>'
@@ -1330,7 +1340,7 @@ async function renderAdmin(){
               +'<td><button class="btn small dark" onclick="setCustomerPassword(\''+esc(p.id)+'\')">Set password</button> <button class="btn small dark" onclick="deleteCustomer(\''+esc(p.id)+'\',\''+esc((p.name||'this member').replace(/'/g,''))+'\')">Delete</button></td></tr>';
           }).join('')
         +'</tbody></table></div>'
-      :'<p class="sub">No customers yet. New accounts will appear here as soon as people sign up.</p>')
+      :'<p class="sub">'+(custFilter==='priority'?'No priority members yet — nobody has session balance.':'No customers yet. New accounts will appear here as soon as people sign up.')+'</p>')
     +'</div>';
 
   h+='<div class="panel adminsec" data-sec="bookings"><h3>✉️ Enquiries ('+enquiries.length+')</h3>'
