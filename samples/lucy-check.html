@@ -140,6 +140,7 @@ StdXEs8vLysXP41kx65dW0UsMErJDMMSR54YZq4l1HLGrqeo6elEI2CcuYTZlqh1CXy0EYPXk1OkoyTn
   <form onsubmit="sendEnquiry(event)">
    <div><label>Your name</label><input id="enqName" required></div>
    <div><label>Email</label><input id="enqEmail" type="email" required></div>
+   <div><label>Mobile number</label><input id="enqPhone" type="tel" required placeholder="07..."></div>
    <div><label>I'm interested in</label><select id="enqTopic"><option>1-to-1 Personal Training</option><option>Online coaching</option><option>EmpowerHer</option><option>Personalised plan</option><option>Something else</option></select></div>
    <div><label>Message</label><textarea id="enqMsg" rows="4" required placeholder="Hi Lucy, I'd like to..."></textarea></div>
    <button class="btn" data-backend>Send enquiry →</button><div id="enqErr" class="err"></div><div id="enqDone" class="ok"></div>
@@ -615,7 +616,7 @@ async function sendEnquiry(e){
     name:name,
     email:el('enqEmail').value.trim(),
     topic:el('enqTopic').value,
-    message:el('enqMsg').value.trim(),
+    message:'Mobile: '+el('enqPhone').value.trim()+'\n\n'+el('enqMsg').value.trim(),
     status:'new'
   });
   setBusy(btn,false);
@@ -988,6 +989,7 @@ function pickSlot(id){
     +priceLine+'</p>'+how;
   openModal('book');
 }
+async function bookingEmail(id,event){try{if(sb&&id)await sb.functions.invoke('booking-email',{body:{booking_id:id,event:event}})}catch(e){}}
 async function confirmBooking(){
   var err=el('bookErr');err.textContent='';
   if(!backendGuard(err))return;
@@ -1002,7 +1004,7 @@ async function confirmBooking(){
     status:'pending',
     uses_session:useSession,
     price:useSession?(chosenSlot.gym==='Aden Fitwell'?5:0):priceForSlot(chosenSlot)
-  });
+  }).select('id').single();
   setBusy(btn,false);
   if(res.error){
     var msg=String(res.error.message||'');
@@ -1014,6 +1016,7 @@ async function confirmBooking(){
     }
     return;
   }
+  if(res.data&&res.data.id)bookingEmail(res.data.id,'requested');
   closeModal('book');chosenSlot=null;
   toast('Request sent ✅ Lucy will approve it — watch your texts');
   show('account');
@@ -1120,6 +1123,7 @@ async function cancelBooking(id){
   if(!confirm('Cancel this booking request?'))return;
   var res=await sb.from('bookings').update({status:'cancelled'}).eq('id',id).eq('client_id',currentUser.id);
   if(res.error){toast('Could not cancel: '+res.error.message);return}
+  bookingEmail(id,'cancelled');
   toast('Booking cancelled.');
   renderAccount();
 }
@@ -1501,8 +1505,9 @@ async function manualInsert(payload,label){
   payload.uses_session=!!payload.uses_session;
   payload.price=payload.uses_session?(slot&&slot.gym==='Aden Fitwell'?5:0):(slot&&slot.gym==='Aden Fitwell'?50:45);
   payload.decided_at=new Date().toISOString();payload.decided_by=currentUser.id;
-  var res=await sb.from('bookings').insert(payload);
+  var res=await sb.from('bookings').insert(payload).select('id').single();
   if(res.error){toast('Book failed: '+res.error.message);return}
+  if(res.data&&res.data.id)bookingEmail(res.data.id,'confirmed');
   closeModal('manual');toast('Booked for '+label);renderAdmin();
 }
 function manualBookMember(id){
@@ -1537,6 +1542,7 @@ async function adminBookingAction(id,newStatus){
     decided_by:currentUser.id
   }).eq('id',id);
   if(res.error){toast('Could not update booking: '+res.error.message);return}
+  bookingEmail(id,newStatus);
   var name=firstName(client.name||String(b.guest_name||'').replace(/^Guest-/i,''));
   var date=fmtDate(slot.starts_at),time=fmtTime(slot.starts_at),gym=slot.gym||'';
   var message='';
