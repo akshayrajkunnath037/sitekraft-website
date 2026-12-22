@@ -1246,7 +1246,7 @@ async function renderAdmin(){
   adminProfilesById={};profiles.forEach(function(p){adminProfilesById[p.id]=p});
   manualCustomers.forEach(function(p){adminProfilesById[p.id]=p});
   adminBookingsById={};bookings.forEach(function(b){adminBookingsById[b.id]=b});
-  adminSlotsById={};slots.forEach(function(s){adminSlotsById[s.id]=s});
+  adminSlotsById={};slots.forEach(function(s){adminSlotsById[s.id]=s});autoGenerateSlots(slots);
   var customers=profiles.filter(function(p){return p.role!=='admin'&&String(p.email||'').toLowerCase()!==ADMIN_EMAIL})
     .concat(manualCustomers)
     .sort(function(a,b){return (a.member_number||999999)-(b.member_number||999999)});
@@ -1309,13 +1309,14 @@ async function renderAdmin(){
           :'<p class="sub"><b>'+esc(backData?backData.bookings.filter(function(b){return b.status==='pending'||b.status==='approved'||b.status==='confirmed'}).length:0)+' bookings in range</b>'+(window._backAll?' (all time, from the beginning of the site)':'')+'</p>'
            +(backData&&!backData.slots.length?'<p class="sub">No slots or bookings in this date range.</p>':''))
       :'<button class="btn small dark" onclick="slotsBackToggle(true)">← Backdated bookings</button>'
-        +'<p class="sub">Next 7 days per gym — everything on one screen. Book = open booking page, Block = make unavailable.</p>'
-        +'<button class="btn" id="genSlotsBtn" onclick="generateSlots()">Generate next 14 days</button>'
+        +'<p class="sub">7 days per tab, including today. Slots auto-generate so priority members always see 2 weeks. Book = manual booking, Block = unavailable.</p>'
+        +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+[0,1,2].map(function(n){var d=new Date(now.getTime()+n*7*86400000);return '<button class="btn small'+((window._weekTab||0)===n?'':' dark')+'" onclick="setWeekTab('+n+')">Week '+weekNo(d)+'</button>'}).join('')+'</div>'
+        +'<label class="note">Generate weeks ahead <input id="genWeeks" type="number" min="1" max="12" value="3" style="width:60px"></label> <button class="btn small" id="genSlotsBtn" onclick="generateSlots()">Generate</button>'
         +'<div class="err" id="genSlotsErr"></div>')
     +(['MP Fit Brighouse','Aden Fitwell'].map(function(gym){
         var gs=backView
           ?(backData?backData.slots:[]).filter(function(x){return x.gym===gym})
-          :slots.filter(function(x){return x.gym===gym&&new Date(x.starts_at).getTime()>=now.getTime()}).slice(0,35);
+          :slots.filter(function(x){var t=new Date(x.starts_at).getTime();var start=new Date(now);start.setHours(0,0,0,0);var a=start.getTime()+(window._weekTab||0)*7*86400000;return x.gym===gym&&t>=Math.max(now.getTime(),a)&&t<a+7*86400000});
         var days=[]; gs.forEach(function(x){var d=fmtDate(x.starts_at); if(days.indexOf(d)<0)days.push(d)});
         return '<h4 style="margin:20px 0 8px">🏋️ '+esc(gym)+'</h4>'
           +(gs.length?'<div class="admingrid">'+days.map(function(d){
@@ -1590,17 +1591,20 @@ async function declineBundleRequest(id){
   toast('Bundle request declined.');
   renderAdmin();
 }
+function weekNo(d){var x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var day=x.getUTCDay()||7;x.setUTCDate(x.getUTCDate()+4-day);var y=new Date(Date.UTC(x.getUTCFullYear(),0,1));return Math.ceil((((x-y)/86400000)+1)/7)}
+function setWeekTab(n){window._weekTab=n;renderAdmin()}
+async function autoGenerateSlots(slots){try{var max=0;(slots||[]).forEach(function(s){var t=new Date(s.starts_at).getTime();if(t>max)max=t});if(max<Date.now()+14*86400000&&!window._autoGen){window._autoGen=true;await sb.rpc('generate_slots',{p_days:21});renderAdmin()}}catch(e){}}
 async function generateSlots(){
   var err=el('genSlotsErr');if(err)err.textContent='';
   if(!backendGuard(err))return;
   var btn=el('genSlotsBtn');setBusy(btn,true,'Generating…');
-  var res=await sb.rpc('generate_slots',{p_days:14});
+  var wk=parseInt((el('genWeeks')||{}).value||'1',10);if(!(wk>=1&&wk<=12))wk=1;var res=await sb.rpc('generate_slots',{p_days:wk*7});
   setBusy(btn,false);
   if(res.error){if(err)err.textContent='Could not generate slots: '+res.error.message;toast('Could not generate slots: '+res.error.message);return}
   var extra='';
   if(typeof res.data==='number')extra=' ('+res.data+' slots)';
   else if(Array.isArray(res.data))extra=' ('+res.data.length+' slots)';
-  toast('Slots generated for the next 14 days ✅'+extra);
+  toast('Slots generated ✅'+extra);
   renderAdmin();
 }
 async function toggleSlotBlock(id,blocked){
