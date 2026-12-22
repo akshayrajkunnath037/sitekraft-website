@@ -1577,7 +1577,7 @@ async function confirmBundleRequest(id){
   if(!backendGuard(null))return;
   var res=await sb.rpc('confirm_bundle_request',{p_request_id:id});
   if(res.error){toast('Could not confirm bundle: '+res.error.message);return}
-  toast('Bundle confirmed ✅ Sessions added to the customer account.');
+  bookingEmail(id,'bundle_confirmed');toast('Bundle confirmed ✅ Sessions added to the customer account.');
   renderAdmin();
 }
 async function declineBundleRequest(id){
