@@ -1249,7 +1249,7 @@ async function renderAdmin(){
     +'<div class="statcard"><div class="stat">'+confirmed7+'</div><span class="note">Confirmed next 7 days</span></div>'
     +'</div>';
   h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0">'
-    +[['bookings','⏳ Pending actions'],['customers','👥 Customers'],['slots','🗓️ Slots'],['enquiries','✉️ Enquiries']].map(function(t){
+    +[['bookings','⏳ Pending actions'],['customers','👥 Customers'],['slots','🗓️ Slots']].map(function(t){
       return '<button class="btn small admintab" data-tab="'+t[0]+'" onclick="adminTab(\''+t[0]+'\')">'+t[1]+'</button>'}).join('')
     +'</div>';
 
@@ -1333,7 +1333,7 @@ async function renderAdmin(){
       :'<p class="sub">No customers yet. New accounts will appear here as soon as people sign up.</p>')
     +'</div>';
 
-  h+='<div class="panel adminsec" data-sec="enquiries" style="display:none"><h3>✉️ Enquiries ('+enquiries.length+')</h3>'
+  h+='<div class="panel adminsec" data-sec="bookings"><h3>✉️ Enquiries ('+enquiries.length+')</h3>'
     +(enquiries.length?enquiries.map(function(en){
         return '<div class="row"><div><b>'+esc(en.name)+'</b> · '+esc(en.topic||'')
           +'<br><span class="note">'+esc(en.email)+' · '+esc(fmtDate(en.created_at))+' '+esc(fmtTime(en.created_at))+'</span>'
