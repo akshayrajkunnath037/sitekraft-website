@@ -1075,7 +1075,7 @@ async function renderAccount(){
     +'</div><div style="text-align:center"><div class="stat">'+esc(p.sessions_remaining==null?0:p.sessions_remaining)+'</div><span class="note">sessions remaining</span>'
     +(myHeldSessions>0?'<br><span class="note">🎟️ '+esc(myHeldSessions)+' held by pending booking'+(myHeldSessions>1?'s':'')+', '+esc(mySessionBalance())+' available</span>':'')
     +(p.member_number?'<br><span class="note">Member '+esc(fmtMemberNo(p.member_number))+'</span>':'')+'</div></div>'
-    +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn" onclick="openBooking()">Book a session</button><button class="btn ghost" onclick="document.getElementById(\'bundles\').scrollIntoView({behavior:\'smooth\'})">Request sessions</button></div></div>';
+    +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn" onclick="openBooking()">Book a session</button><button class="btn ghost" onclick="document.getElementById(\'bundles\').scrollIntoView({behavior:\'smooth\'})">Request bundle</button></div></div>';
   if(p.quiz){
     var rec=null;try{rec=recommend(p.quiz)}catch(e){}
     h+='<div class="panel"><h3>🎯 Your quiz &amp; recommended bundle</h3><p class="sub">Budget £'+esc(p.quiz.budget)+' · '+esc(p.quiz.where)+' · '+esc(p.quiz.exp)+' · Goal: '+esc(p.quiz.goal)+'</p>';
