@@ -1249,7 +1249,7 @@ async function renderAdmin(){
     +'<div class="statcard"><div class="stat">'+confirmed7+'</div><span class="note">Confirmed next 7 days</span></div>'
     +'</div>';
   h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0">'
-    +[['bookings','📅 Bookings'],['bundles','🎟️ Bundles'],['customers','👥 Customers'],['slots','🗓️ Slots'],['enquiries','✉️ Enquiries']].map(function(t){
+    +[['bookings','⏳ Pending actions'],['customers','👥 Customers'],['slots','🗓️ Slots'],['enquiries','✉️ Enquiries']].map(function(t){
       return '<button class="btn small admintab" data-tab="'+t[0]+'" onclick="adminTab(\''+t[0]+'\')">'+t[1]+'</button>'}).join('')
     +'</div>';
 
@@ -1261,7 +1261,7 @@ async function renderAdmin(){
     +'</div>';
 
   var pendingBundles=bundleReqs.filter(function(r){return r.status==='pending'});
-  h+='<div class="panel adminsec" data-sec="bundles" style="display:none"><h3>🎟️ Bundle requests ('+pendingBundles.length+')</h3>'
+  h+='<div class="panel adminsec" data-sec="bookings"><h3>🎟️ Bundle requests ('+pendingBundles.length+')</h3>'
     +(pendingBundles.length?pendingBundles.map(function(r){
         var c=adminProfilesById[r.client_id]||{};
         return '<div class="row"><div><b>'+esc(r.bundle_name)+'</b> — £'+esc(r.price)+' · '+esc(r.sessions)+' sessions'
