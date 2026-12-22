@@ -1249,7 +1249,7 @@ async function renderAdmin(){
     +'<div class="statcard"><div class="stat">'+confirmed7+'</div><span class="note">Confirmed next 7 days</span></div>'
     +'</div>';
   h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0">'
-    +[['bookings','⏳ Pending actions'],['customers','👥 Customers'],['slots','🗓️ Slots']].map(function(t){
+    +[['bookings','⏳ Pending actions'],['slots','🗓️ Slots'],['customers','👥 Customers']].map(function(t){
       return '<button class="btn small admintab" data-tab="'+t[0]+'" onclick="adminTab(\''+t[0]+'\')">'+t[1]+'</button>'}).join('')
     +'</div>';
 
