@@ -388,7 +388,7 @@ function openModal(n){el('modal-'+n).classList.add('on')}
 function closeModal(n){el('modal-'+n).classList.remove('on')}
 function isAdmin(){
   if(!currentUser)return false;
-  if(String(currentUser.email||'').toLowerCase()===ADMIN_EMAIL)return true;
+  if(String(currentUser.email||'').toLowerCase()===ADMIN_EMAIL||String(currentUser.email||'').toLowerCase()===ADMIN_EMAIL_BACKUP)return true;
   return !!(currentProfile&&currentProfile.role==='admin');
 }
 function isPriorityMember(profile){var p=profile||currentProfile;return !!(p&&Number(p.sessions_remaining||0)>0)}
