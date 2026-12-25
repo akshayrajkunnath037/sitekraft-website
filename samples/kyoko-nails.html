@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KYOKO NAILS — Luxury Nails & Beauty, Sale Manchester</title><meta name="description" content="Luxury nails, BIAB, gel, beauty and accredited training in Sale, Manchester."><style>
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;background:#fff8f6;color:#3a2a2e}nav{position:fixed;top:0;width:100%;padding:18px 6vw;display:flex;justify-content:space-between;background:rgba(255,248,246,.9);backdrop-filter:blur(10px);z-index:5}nav b{letter-spacing:.35em;color:#c98a9a}.book{background:#c98a9a;color:#fff;padding:10px 22px;border-radius:99px;text-decoration:none;font-family:Arial}
+.hero{min-height:100vh;display:grid;place-items:center;text-align:center;padding:120px 20px;background:radial-gradient(circle at 20% 20%,#ffe3ec,transparent 40%),radial-gradient(circle at 80% 30%,#d9f2ec,transparent 45%),linear-gradient(#fff8f6,#fff)}
+.hero h1{font-size:clamp(52px,11vw,130px);letter-spacing:.12em;margin:0;color:#b76e82;font-weight:400}.hero p{font-family:Arial;letter-spacing:.25em;text-transform:uppercase;color:#8a6d72}.petal{position:absolute;font-size:28px;animation:fall 9s linear infinite;opacity:.7}@keyframes fall{to{transform:translateY(90vh) rotate(360deg)}}
+section{padding:90px 6vw;max-width:1200px;margin:auto}h2{font-size:44px;font-weight:400;color:#b76e82}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}.card{background:#fff;border:1px solid #f3d7de;border-radius:24px;padding:28px;box-shadow:0 15px 40px #f3d7de55;transition:.3s}.card:hover{transform:translateY(-6px)}.price{font-size:32px;color:#c9a24b}button{cursor:pointer;border:0;background:#3a2a2e;color:#fff;padding:12px 20px;border-radius:99px}
+.train{background:#173f3a;color:#fff;border-radius:36px}.train h2{color:#f6c9d4}.train .card{background:#ffffff14;color:#fff;border-color:#ffffff33}footer{text-align:center;padding:60px;font-family:Arial;color:#8a6d72}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#3a2a2e;color:#fff;padding:14px 22px;border-radius:99px;display:none;font-family:Arial}
+</style></head><body>
+<nav><b>KYOKO</b><a class="book" href="#book">Book now</a></nav>
+<div class="hero"><span class="petal" style="left:12%">🌸</span><span class="petal" style="left:82%;animation-delay:3s">🌸</span><div><p>Luxury nails & beauty • Sale, Manchester</p><h1>KYOKO<br>NAILS</h1><p>Beautiful nails. Calm luxury. Booked in minutes.</p><br><a class="book" href="#services">See treatments</a></div></div>
+<section id="services"><h2>Treatments</h2><div class="grid" id="grid"></div></section>
+<section class="train"><h2>Accredited Training Academy</h2><p>Learn with KYOKO — beginner to advanced courses.</p><div class="grid" id="train"></div></section>
+<section id="book"><h2>Visit us</h2><p>167 Cross Street, Sale, Cheshire M33 7JQ<br>Next door to KYOKO TAN</p><button onclick="toast('Booking opens here — choose treatment, specialist & time')">Book an appointment</button></section>
+<footer>KYOKO NAILS • Luxury nails and beauty salon • Sample website by SiteKraft</footer><div id="toast"></div>
+<script>
+const s=[["Acrylic Full Set","£50"],["Acrylic French","£55"],["BIAB","£40"],["BIAB French","£45"],["Gel Polish","£30"],["Gel Polish French","£35"],["Pedicure","£30–£40"],["Nail Art","from £5"]];
+grid.innerHTML=s.map(x=>`<div class="card"><h3>${x[0]}</h3><div class="price">${x[1]}</div><button onclick="toast('${x[0]} selected — pick your time')">Book this</button></div>`).join('');
+const t=[["Acrylic Beginner 2-Day","£550"],["BIAB 1-Day","£350"],["Gel Polish Beginner","£250"],["E-File","£200"],["Nail Art","£150"]];
+train.innerHTML=t.map(x=>`<div class="card"><h3>${x[0]}</h3><div class="price">${x[1]}</div><button onclick="toast('Training enquiry — ${x[0]}')">Enquire</button></div>`).join('');
+function toast(m){let e=document.getElementById('toast');e.textContent=m;e.style.display='block';setTimeout(()=>e.style.display='none',3000)}
+</script></body></html>
