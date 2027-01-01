@@ -1009,7 +1009,7 @@ async function renderSlots(){
       }else if(s.is_booked){
         html+='<button class="slot booked" disabled>'+esc(time)+' · Booked<small>'+esc(type)+'</small></button>';
       }else if(!priorityOrAdmin&&(new Date(s.starts_at).getTime()-now.getTime()>7*24*60*60*1000)){
-        html+='<button class="slot locked" onclick="lockedSlot()">🔒 '+esc(time)+'<br>Priority members first — opens 7 days before. Buy a bundle to get priority.<small>'+esc(type)+'</small></button>';
+        html+='<button class="slot locked" onclick="lockedSlot()">🔒 '+esc(time)+'<br>Priority only</button>';
       }else{
         html+='<button class="slot" onclick="pickSlot(\''+esc(s.id)+'\')">'+esc(time)+' · '+esc(slotBookLabel(s))+'<small>'+esc(type)+'</small></button>';
       }
