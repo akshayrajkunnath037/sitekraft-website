@@ -1138,6 +1138,24 @@ async function renderAccount(){
     +(myHeldSessions>0?'<br><span class="note">🎟️ '+esc(myHeldSessions)+' held by pending booking'+(myHeldSessions>1?'s':'')+', '+esc(mySessionBalance())+' available</span>':'')
     +(p.member_number?'<br><span class="note">Member '+esc(fmtMemberNo(p.member_number))+'</span>':'')+'</div></div>'
     +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn" onclick="openBooking()">Book a session</button><button class="btn ghost" onclick="document.getElementById(\'bundles\').scrollIntoView({behavior:\'smooth\'})">Request bundle</button></div></div>';
+  var waitingBookings=bookings.filter(function(b){return b.status==='pending'||b.status==='approved'});
+  var waitingBundles=myBundleRequests.filter(function(r){return r.status==='pending'});
+  if(waitingBookings.length||waitingBundles.length){
+    h+='<div class="panel"><h3>⏳ Waiting for Lucy\'s approval</h3>'
+      +waitingBookings.map(function(b){
+        var slot=b.slots||{};
+        var when=slot.starts_at?fmtDate(slot.starts_at)+' · '+fmtTime(slot.starts_at):'Date to be confirmed';
+        return '<div class="row"><div><b>📅 '+esc(when)+'</b> — '+esc(slot.session_type||'1-to-1 PT session')
+          +'<br><span class="note">'+esc(slot.gym||'')+' · '+esc(bookingPriceLabel(b))+'</span></div>'
+          +'<span class="badge b-pend">⏳ Waiting for Lucy\'s approval</span></div>';
+      }).join('')
+      +waitingBundles.map(function(r){
+        return '<div class="row"><div><b>🎟️ '+esc(r.bundle_name)+'</b> — £'+esc(r.price)+' · '+esc(r.sessions)+' session'+(+r.sessions>1?'s':'')
+          +'<br><span class="note">Requested '+esc(fmtJoined(r.created_at))+' · Lucy will arrange payment with you directly.</span></div>'
+          +'<span class="badge b-pend">⏳ Waiting for Lucy\'s approval</span></div>';
+      }).join('')
+      +'</div>';
+  }
   if(p.quiz){
     var rec=null;try{rec=recommend(p.quiz)}catch(e){}
     h+='<div class="panel"><h3>🎯 Your quiz &amp; recommended bundle</h3><p class="sub">Budget £'+esc(p.quiz.budget)+' · '+esc(p.quiz.where)+' · '+esc(p.quiz.exp)+' · Goal: '+esc(p.quiz.goal)+'</p>';
