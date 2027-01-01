@@ -967,7 +967,7 @@ async function renderSlots(){
   status.innerHTML='<p class="sub">Loading slots…</p>';days.innerHTML='';
   await refreshHeldSessions();
   var now=new Date();
-  var until=new Date(now.getTime()+14*24*60*60*1000);
+  var until=new Date(now);until.setHours(23,59,59,999);until.setDate(until.getDate()+13);
   var gym=el('bookGym').value;
   var res=await sb.from('slot_availability').select('*')
     .eq('gym',gym)
@@ -997,7 +997,7 @@ async function renderSlots(){
   var tomorrowKey=londonDateKey(new Date(now.getTime()+24*60*60*1000).toISOString());
   var priorityOrAdmin=isPriorityMember()||isAdmin();
   var html='';
-  order.forEach(function(key){
+  order.forEach(function(key,dayIndex){
     var first=groups[key][0];
     var label=key===todayKey?'Today':key===tomorrowKey?'Tomorrow':fmtDate(first.starts_at);
     html+='<div class="day"><h4>'+esc(label)+'<br><span class="note">'+esc(fmtDate(first.starts_at))+'</span></h4>';
@@ -1008,7 +1008,7 @@ async function renderSlots(){
         html+='<button class="slot booked" disabled>'+esc(time)+' · Unavailable<small>'+esc(type)+'</small></button>';
       }else if(s.is_booked){
         html+='<button class="slot booked" disabled>'+esc(time)+' · Booked<small>'+esc(type)+'</small></button>';
-      }else if(!priorityOrAdmin&&(new Date(s.starts_at).getTime()-now.getTime()>7*24*60*60*1000)){
+      }else if(!priorityOrAdmin&&dayIndex>=7){
         html+='<button class="slot locked" onclick="lockedSlot()">🔒 '+esc(time)+'<br>Priority only</button>';
       }else{
         html+='<button class="slot" onclick="pickSlot(\''+esc(s.id)+'\')">'+esc(time)+' · '+esc(slotBookLabel(s))+'<small>'+esc(type)+'</small></button>';
