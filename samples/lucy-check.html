@@ -441,7 +441,7 @@ function isAdmin(){
   if(String(currentUser.email||'').toLowerCase()===ADMIN_EMAIL||String(currentUser.email||'').toLowerCase()===ADMIN_EMAIL_BACKUP)return true;
   return !!(currentProfile&&currentProfile.role==='admin');
 }
-function isPriorityMember(profile){var p=profile||currentProfile;return !!(p&&Number(p.sessions_remaining||0)>0)}
+function isPriorityMember(profile){var p=profile||currentProfile;return !!(p&&(p.is_vip||Number(p.sessions_remaining||0)>0))}
 function profileIncomplete(){
   if(!currentUser)return false;
   if(!currentProfile)return true;
@@ -957,7 +957,7 @@ function requireSignInToBook(){toast('Sign in or create account to book — or D
 async function renderSlots(){
   var note=el('priorityNote'),status=el('slotsStatus'),days=el('days');
   if(isAdmin())note.innerHTML='<b>Admin view:</b> you can see and book all slots in the next 14 days.';
-  else if(isPriorityMember())note.innerHTML='⭐ <b>Priority member</b> — with session balance, you can book any slot in the next 14 days.';
+  else if(isPriorityMember())note.innerHTML='⭐ <b>Priority member</b> — you can book any available slot in the next 14 days.';
   else if(currentUser)note.innerHTML='You can book remaining slots within the next <b>7 days (1 week)</b>. Priority members (session balance) book 14 days ahead — <a href="#" onclick="show(\'account\');return false"><b>buy a bundle</b></a> to get priority.';
   else note.innerHTML='👋 You can browse slots, but <b>sign in or create account to book — or DM Lucy and she can set it up for you</b>. <a href="#" onclick="show(\'auth\');authTab(\'signin\');return false"><b>Sign in / create account</b></a> · <a href="https://instagram.com/lucyjcookfitness_" target="_blank" rel="noopener"><b>DM Lucy on Instagram</b></a>. Priority members (session balance) book 14 days ahead; everyone else books within 7 days.';
   if(!BACKEND_READY){
@@ -1397,13 +1397,13 @@ async function renderAdmin(){
   var custFilter=window._custFilter||'all';
   var shownCustomers=custFilter==='priority'?customers.filter(function(p){return isPriorityMember(p)}):customers;
   h+='<div class="panel adminsec" data-sec="customers" style="display:none"><h3>'+(custFilter==='priority'?'⭐ Priority members':'👥 All customers')+' ('+shownCustomers.length+')</h3>'
-    +'<p class="note" style="margin:0 0 10px">⭐ Priority member = session balance &gt; 0 (books 14 days ahead). Priority comes from balance, not the Member toggle.</p>'
+    +'<p class="note" style="margin:0 0 10px">⭐ Priority member = session balance &gt; 0 <b>or VIP</b> (books 14 days ahead). Tap <b>Make VIP</b> to give a customer priority booking even without buying lessons.</p>'
     +(custFilter==='priority'?'<p class="sub">Showing only priority members (session balance &gt; 0). <button class="btn small dark" onclick="clearCustFilter()">Show all</button></p>':'')
     +'<button class="btn small" style="margin-bottom:12px" onclick="openAddCustomer()">+ Add customer</button>'
     +(shownCustomers.length?'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Member</th><th>Sessions left</th><th>Contact</th><th>Notes</th><th>Password / Delete</th></tr></thead><tbody>'
          +shownCustomers.map(function(p){
             return '<tr><td><b>'+esc(fmtMemberNo(p.member_number)+' '+(p.name||'—'))+'</b>'+(p.notes?'<br><small class="note" title="'+esc(p.notes)+'">📝 '+esc(p.notes.length>60?p.notes.slice(0,60)+'…':p.notes)+'</small>':'')+'</td><td>'+esc(p.email||'')+'</td><td>'+esc(p.mobile||'—')+'</td>'
-              +'<td><button class="btn small '+(p.is_member?'':'dark')+'" onclick="toggleMember(\''+esc(p.id)+'\','+(p.is_member?'false':'true')+')">'+(p.is_member?'Member':'Non-member')+'</button>'+(isPriorityMember(p)?'<br><span class="badge b-conf">⭐ Priority member</span>':'')+'</td>'
+              +'<td><button class="btn small '+(p.is_member?'':'dark')+'" onclick="toggleMember(\''+esc(p.id)+'\','+(p.is_member?'false':'true')+')">'+(p.is_member?'Member':'Non-member')+'</button>'+'<br><button class="btn small '+(p.is_vip?'':'dark')+'" onclick="toggleVip(\''+esc(p.id)+'\','+(p.is_vip?'false':'true')+')">'+(p.is_vip?'⭐ VIP':'Make VIP')+'</button>'+(isPriorityMember(p)?'<br><span class="badge b-conf">⭐ Priority member</span>':'')+'</td>'
               +'<td><button class="btn small dark" onclick="adjustSessions(\''+esc(p.id)+'\',-1)">−</button> '+esc(p.sessions_remaining==null?0:p.sessions_remaining)+' <button class="btn small" onclick="adjustSessions(\''+esc(p.id)+'\',1)">+</button></td>'
               +'<td>'+contactButtons(p,contactMsg(p))+'</td>'
               +'<td><button class="btn small '+(p.notes?'':'dark')+'" onclick="openNotes(\''+esc(p.id)+'\')">Notes'+(p.notes?' •':'')+'</button></td>'
@@ -1512,6 +1512,12 @@ async function toggleMember(id,val){
   var res=await sb.from(p&&p.is_manual?'manual_customers':'profiles').update({is_member:val}).eq('id',id);
   if(res.error){toast('Failed: '+res.error.message);return}
   toast(val?'Marked as member':'Member removed'); renderAdmin();
+}
+async function toggleVip(id,val){
+  var p=adminProfilesById[id];
+  var res=await sb.from(p&&p.is_manual?'manual_customers':'profiles').update({is_vip:val}).eq('id',id);
+  if(res.error){toast('Failed: '+res.error.message);return}
+  toast(val?'⭐ VIP added — can book 14 days ahead without lessons':'VIP removed'); renderAdmin();
 }
 var notesCustomerId=null;
 function openNotes(id){
