@@ -389,6 +389,12 @@ StdXEs8vLysXP41kx65dW0UsMErJDMMSR54YZq4l1HLGrqeo6elEI2CcuYTZlqh1CXy0EYPXk1OkoyTn
  </div></div></div>
 
 
+<div class="modal" id="modal-bundle"><div class="mbox"><h3>Request this bundle?</h3><div id="bundleConfirmBody"></div>
+ <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+  <button class="btn" data-backend onclick="confirmBundleRequest()">Yes, send request to Lucy →</button>
+  <button class="btn dark" onclick="closeModal('bundle')">Cancel</button>
+ </div></div></div>
+
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1183,17 +1189,25 @@ async function cancelBooking(id){
   toast('Booking cancelled.');
   renderAccount();
 }
-async function requestBundle(name,price,n){
+var pendingBundle=null;
+function requestBundle(name,price,n){
   if(!currentUser){show('auth');authTab('signin');return}
   if(profileIncomplete()){showCompletion();return}
   if(!backendGuard(null))return;
   var dup=myBundleRequests.some(function(r){return r.bundle_name===name&&r.status==='pending'});
   if(dup){toast('Already requested — Lucy will arrange payment with you');return}
+  pendingBundle={name:name,price:price,n:n};
+  el('bundleConfirmBody').innerHTML='<p class="sub"><b style="color:#fff">'+esc(name)+' — £'+price+'</b><br>'+n+' session'+(n>1?'s':'')+'. No payment now — Lucy will arrange payment with you directly, and sessions are added once she confirms.</p>';
+  openModal('bundle');
+}
+async function confirmBundleRequest(){
+  if(!pendingBundle)return;
+  var b=pendingBundle;pendingBundle=null;closeModal('bundle');
   var res=await sb.from('bundle_requests').insert({
     client_id:currentUser.id,
-    bundle_name:name,
-    sessions:n,
-    price:price,
+    bundle_name:b.name,
+    sessions:b.n,
+    price:b.price,
     status:'pending'
   });
   if(res.error){toast('Request could not be sent: '+res.error.message);return}
