@@ -66,7 +66,49 @@ body.adminview .admintab.on{opacity:1;background:#444!important}
 body.adminview .btn.small{padding:6px 10px!important;font-size:13px!important}
 body.adminview td,body.adminview th{padding:8px 6px!important;font-size:14px}
 body.adminview .adminsec[data-sec='slots'] .btn:not(.dark){background:#ff2e88!important;color:#fff!important;border:0!important}
-@media(max-width:700px){.admingrid{gap:3px}.adminday{padding:3px;border-radius:8px}.adminday h5{font-size:10px;line-height:1.25}.adminslot{padding:4px 1px;font-size:10px}.adminslot b{font-size:11px}.adminslot button{font-size:9px;padding:3px 4px;white-space:nowrap}}</style></head><body>
+@media(max-width:700px){.admingrid{gap:3px}.adminday{padding:3px;border-radius:8px}.adminday h5{font-size:10px;line-height:1.25}.adminslot{padding:4px 1px;font-size:10px}.adminslot b{font-size:11px}.adminslot button{font-size:9px;padding:3px 4px;white-space:nowrap}}
+/* Clean login (approved preview 1 Jan 2027) - auth view only */
+#view-auth{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+#view-auth .wrap{max-width:500px;padding:24px 20px 60px}
+#view-auth .wrap>h2,#view-auth .wrap>p.sub{display:none}
+#authTabs{display:none!important}
+#view-auth .wrap>button.btn{width:auto;height:auto;background:none;border:0;color:#bbb;padding:0 0 6px;font-size:14px;font-weight:400;border-radius:0;box-shadow:none}
+#view-auth .wrap>button.btn:hover{color:#fff;transform:none;box-shadow:none}
+#view-auth .panel{background:#fff;color:#111;border:0;border-radius:8px;padding:36px;box-shadow:0 2px 12px rgba(0,0,0,.35);max-width:430px;margin:18px auto}
+#view-auth .auth-brand{text-align:center;margin-bottom:6px}
+#view-auth .auth-brand .name{font-size:26px;font-weight:800;letter-spacing:.02em;color:#111}
+#view-auth .auth-brand .name span{color:#e91e7f}
+#view-auth .auth-brand .sub{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#777;margin-top:3px}
+#view-auth h3{color:#111;font-size:19px;font-weight:600;text-align:center;margin:22px 0 20px;text-transform:none}
+#view-auth .panel .sub{color:#555;text-align:center;line-height:1.55}
+#view-auth label{color:#111;font-size:14px;font-weight:600;margin:14px 0 6px}
+#view-auth label.check{font-weight:400;color:#333;line-height:1.5;margin-top:16px}
+#view-auth label.check input{width:auto;height:auto;transform:none;margin-top:4px}
+#view-auth input:not([type=checkbox]),#view-auth select,#view-auth textarea{width:100%;height:48px;border:1px solid #ccd0d5;border-radius:6px;padding:0 14px;font-size:16px;background:#fff;color:#111;box-sizing:border-box}
+#view-auth textarea{height:auto;padding:12px 14px}
+#view-auth input:focus,#view-auth select:focus,#view-auth textarea:focus{outline:none;border-color:#e91e7f;box-shadow:0 0 0 2px rgba(233,30,127,.18)}
+#view-auth .otp input{height:56px;padding:0 4px}
+#view-auth .btn{width:100%;height:48px;border-radius:6px;background:#e91e7f;color:#fff;font-size:17px;font-weight:700;padding:0;margin-top:20px;box-shadow:none}
+#view-auth .btn:hover{background:#d1166f;transform:none;box-shadow:none}
+#view-auth .btn.dark{background:#fff;color:#111;border:1px solid #111;font-size:16px;font-weight:600}
+#view-auth .btn.dark:hover{background:#f5f5f5}
+#view-auth .btn.auth-create-btn{background:#fff;color:#111;border:1px solid #111;font-size:16px;font-weight:600;margin-top:0}
+#view-auth .btn.auth-create-btn:hover{background:#f5f5f5}
+#view-auth .google{height:48px;border:1px solid #ccd0d5;border-radius:6px;padding:0;font-size:16px}
+#view-auth .or{color:#888;font-weight:400}
+#view-auth .auth-link{display:block;text-align:center;margin-top:16px;color:#e91e7f;text-decoration:none;font-size:14px}
+#view-auth .auth-link:hover{text-decoration:underline}
+#view-auth .auth-divider{border-top:1px solid #e4e6eb;margin:24px 0}
+#view-auth .auth-note{text-align:center;color:#777;font-size:13px;line-height:1.5;margin:18px 0 0}
+#view-auth .auth-switch{text-align:center;color:#555;font-size:14px;margin:18px 0 0}
+#view-auth .auth-switch a{color:#e91e7f;text-decoration:none;font-weight:600}
+#view-auth .panel a{color:#e91e7f}
+#view-auth .note{color:#777}
+#view-auth .err{color:#c2185b;min-height:0;margin-top:8px;font-size:14px}
+#view-auth .ok{color:#1e7d32;margin-top:8px;font-size:14px}
+#view-auth .err:empty,#view-auth .ok:empty{display:none}
+@media(max-width:520px){#view-auth .panel{padding:30px 22px 26px}#view-auth .auth-brand .name{font-size:22px}}
+</style></head><body>
 <nav>
  <div class="logo" onclick="show('home')">LUCY J COOK <b>FITNESS</b></div>
  <div class="navlinks">
@@ -159,18 +201,22 @@ StdXEs8vLysXP41kx65dW0UsMErJDMMSR54YZq4l1HLGrqeo6elEI2CcuYTZlqh1CXy0EYPXk1OkoyTn
   <button class="tab" id="tab-forgot" onclick="authTab('forgot')">Forgot password</button>
  </div>
 
- <div id="auth-signin" class="panel">
+ <div id="auth-signin" class="panel"><div class="auth-brand"><div class="name">LUCY J COOK <span>FITNESS</span></div><div class="sub">Personal Trainer · Online Coach</div></div><h3>Log in to your account</h3>
   <button class="google" data-backend onclick="googleSignIn()"><span class="glogo"><span style="color:#4285f4">G</span><span style="color:#ea4335">o</span><span style="color:#fbbc05">o</span><span style="color:#4285f4">g</span><span style="color:#34a853">l</span><span style="color:#ea4335">e</span></span> Sign in with Google</button>
   <div class="or">— or with email —</div>
   <form onsubmit="signIn(event)">
-   <div><label>Email</label><input id="siEmail" type="email" required placeholder="you@email.com"></div>
-   <div><label>Password</label><input id="siPass" type="password" required></div>
+   <div><label>Email</label><input id="siEmail" type="email" required placeholder="Email address" autocomplete="email"></div>
+   <div><label>Password</label><input id="siPass" type="password" required placeholder="Password" autocomplete="current-password"></div>
    <div class="err" id="siErr"></div>
-   <button class="btn" data-backend>Sign in</button>
+   <button class="btn" data-backend>Log in</button>
   </form>
+  <a class="auth-link" href="#" onclick="authTab('forgot');return false">Forgotten password?</a>
+  <div class="auth-divider"></div>
+  <button type="button" class="btn auth-create-btn" onclick="authTab('create')">Create new account</button>
+  <p class="auth-note">Priority members can book 14 days ahead.<br>Manage your sessions and bookings in one place.</p>
  </div>
 
- <div id="auth-create" class="panel" style="display:none">
+ <div id="auth-create" class="panel" style="display:none"><div class="auth-brand"><div class="name">LUCY J COOK <span>FITNESS</span></div><div class="sub">Personal Trainer · Online Coach</div></div><h3>Create new account</h3>
   <div id="create-step1">
    <button class="google" data-backend onclick="googleSignIn()"><span class="glogo"><span style="color:#4285f4">G</span><span style="color:#ea4335">o</span><span style="color:#fbbc05">o</span><span style="color:#4285f4">g</span><span style="color:#34a853">l</span><span style="color:#ea4335">e</span></span> Sign up with Google</button>
    <div class="or">— or create with email —</div>
@@ -184,6 +230,7 @@ StdXEs8vLysXP41kx65dW0UsMErJDMMSR54YZq4l1HLGrqeo6elEI2CcuYTZlqh1CXy0EYPXk1OkoyTn
     <div class="err" id="caErr"></div>
     <button class="btn" data-backend>Create account → verify email</button>
    </form>
+   <p class="auth-switch">Already have an account? <a href="#" onclick="authTab('signin');return false">Log in</a></p>
   </div>
   <div id="create-step2" style="display:none">
    <h3>Check your email 📧</h3>
@@ -213,16 +260,18 @@ StdXEs8vLysXP41kx65dW0UsMErJDMMSR54YZq4l1HLGrqeo6elEI2CcuYTZlqh1CXy0EYPXk1OkoyTn
   </div>
  </div>
 
- <div id="auth-forgot" class="panel" style="display:none">
+ <div id="auth-forgot" class="panel" style="display:none"><div class="auth-brand"><div class="name">LUCY J COOK <span>FITNESS</span></div><div class="sub">Personal Trainer · Online Coach</div></div><h3>Forgotten password?</h3>
   <form onsubmit="forgot(event)">
-   <div><label>Email</label><input id="fgEmail" type="email" required></div>
+   <div><label>Email</label><input id="fgEmail" type="email" required placeholder="Email address" autocomplete="email"></div>
    <button class="btn" data-backend>Send reset link</button>
    <div class="err" id="fgErr"></div>
    <div id="fgDone" class="ok"></div>
    <p class="note">We'll email you a secure link to set a new password.</p>
   </form>
+  <div class="auth-divider"></div>
+  <button type="button" class="btn auth-create-btn" onclick="authTab('signin')">Back to log in</button>
  </div>
- <div id="auth-complete" class="panel" style="display:none">
+ <div id="auth-complete" class="panel" style="display:none"><div class="auth-brand"><div class="name">LUCY J COOK <span>FITNESS</span></div><div class="sub">Personal Trainer · Online Coach</div></div>
   <h3>Finish your account</h3>
   <p class="sub">One last bit — Lucy needs your name and mobile for booking confirmation and reminder texts.</p>
   <form onsubmit="completeProfile(event)">
@@ -234,7 +283,7 @@ StdXEs8vLysXP41kx65dW0UsMErJDMMSR54YZq4l1HLGrqeo6elEI2CcuYTZlqh1CXy0EYPXk1OkoyTn
   </form>
  </div>
 
- <div id="auth-recovery" class="panel" style="display:none">
+ <div id="auth-recovery" class="panel" style="display:none"><div class="auth-brand"><div class="name">LUCY J COOK <span>FITNESS</span></div><div class="sub">Personal Trainer · Online Coach</div></div>
   <h3>Set a new password</h3>
   <p class="sub">Choose a new password for your account.</p>
   <form onsubmit="setNewPassword(event)">
@@ -245,7 +294,7 @@ StdXEs8vLysXP41kx65dW0UsMErJDMMSR54YZq4l1HLGrqeo6elEI2CcuYTZlqh1CXy0EYPXk1OkoyTn
    <button class="btn" data-backend>Save new password</button>
   </form>
  </div>
- <div id="auth-changepw" class="panel" style="display:none">
+ <div id="auth-changepw" class="panel" style="display:none"><div class="auth-brand"><div class="name">LUCY J COOK <span>FITNESS</span></div><div class="sub">Personal Trainer · Online Coach</div></div>
   <h3>Change your password</h3>
   <p class="sub">Lucy set up your account with a temporary password. Please choose your own password to continue.</p>
   <form onsubmit="changeTempPassword(event)">
