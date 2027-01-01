@@ -814,6 +814,12 @@ async function createAccount(e){
   });
   setBusy(btn,false);
   if(res.error){err.textContent=res.error.message;return}
+  if(res.data&&res.data.user&&Array.isArray(res.data.user.identities)&&res.data.user.identities.length===0){
+    el('siEmail').value=email;
+    authTab('signin');
+    toast('This email already has an account — please log in instead.');
+    return;
+  }
   if(res.data&&res.data.session&&res.data.user){
     currentUser=res.data.user;
     await loadProfile();
