@@ -401,6 +401,7 @@ const GOOGLE_ENABLED=false; // set true only after Google OAuth is configured in
 // ================================================================
 const CONFIGURED=SUPABASE_URL.indexOf('PASTE_')!==0&&SUPABASE_ANON_KEY.indexOf('PASTE_')!==0;
 let sb=null;
+var INITIAL_HASH=location.hash;
 if(CONFIGURED&&window.supabase){try{sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY)}catch(e){sb=null}}
 const BACKEND_READY=CONFIGURED&&!!sb;
 
@@ -927,7 +928,7 @@ async function forgot(e){
   if(!backendGuard(err))return;
   var email=el('fgEmail').value.trim();
   var btn=submitBtn(e.target);setBusy(btn,true,'Sending…');
-  var res=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.href});
+  var res=await sb.auth.resetPasswordForEmail(email,{redirectTo:'https://sitekraft.co.uk/samples/lucy-check.html'});
   setBusy(btn,false);
   if(res.error){err.textContent=res.error.message;return}
   done.textContent='✅ If that email has an account, a password reset link is on its way to '+email+'.';
@@ -1720,7 +1721,7 @@ async function init(){
   if(session&&session.user){
     currentUser=session.user;
     await loadProfile();renderNav();prefillEnquiry();
-    if(location.hash.indexOf('type=recovery')>=0){showRecovery();return}
+    if(INITIAL_HASH.indexOf('type=recovery')>=0||location.hash.indexOf('type=recovery')>=0){showRecovery();return}
     if(mustChangePassword()){showChangePassword();return}
     if(profileIncomplete()){showCompletion();return}
     if(location.hash.indexOf('access_token')>=0)routeAfterAuth();
